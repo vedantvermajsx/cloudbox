@@ -1,0 +1,71 @@
+import { useEffect } from 'react';
+import { Navigate, NavLink, Outlet, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
+import { Bell, Folder, HardDrive, House, LogOut, Search, Settings as Cog, Share2, Upload as UploadIcon } from 'lucide-react';
+import { useAuth } from './context/AuthContext';
+import { Avatar, Logo, Menu, clearCache, useLoad } from './components/ui';
+import Loader from './components/Loader';
+import Landing from './features/Landing';
+import Auth from './features/Auth';
+import { Explorer, Details, Shared } from './features/Files';
+import { Home } from './features/Home';
+import { clearUploads, setOwner } from './features/uploads';
+import { Storage, Upload, Sharing, Settings } from './features/Pages';
+import { size } from './utils';
+
+const NAV = [['/home', 'Home', House], ['/files', 'Files', Folder], ['/sharing', 'Shared', Share2], ['/storage', 'Storage', HardDrive], ['/settings', 'Settings', Cog]];
+
+function Used() {
+  const { data: u, reload } = useLoad('/usage');
+  useEffect(() => { addEventListener('cloudbox:usage', reload); return () => removeEventListener('cloudbox:usage', reload); }, [reload]);
+  if (!u) return <span className="skel mt-auto h-24" />;
+  return <div className="mt-auto rounded-xl border border-slate-200 bg-white p-3.5 text-xs text-slate-500">Storage used
+    <p className="mt-1 text-sm text-ink"><b>{size(u.storedBytes)}</b> / {size(u.totalBytes).replace('.00', '')}</p>
+    <progress className="mt-2 h-1.5 w-full overflow-hidden rounded-full [&::-moz-progress-bar]:bg-brand [&::-webkit-progress-bar]:bg-slate-100 [&::-webkit-progress-value]:bg-brand" value={u.storedBytes} max={u.totalBytes} aria-label="Storage used" /></div>;
+}
+function Layout() {
+  const { user, logout } = useAuth(), nav = useNavigate(), { pathname, search } = useLocation();
+  if (!user) return <Navigate to="/login" replace />;
+  const q = new URLSearchParams(search).get('q') || '';
+  return <div className="min-h-screen md:flex">
+    <aside className="sticky top-0 hidden h-screen w-56 shrink-0 flex-col gap-1 border-r border-slate-200/80 bg-white p-4 md:flex">
+      <div className="px-2 pt-1 pb-5"><Logo /></div>
+      {NAV.map(([to, label, Icon]) => <NavLink key={to} to={to} className={({ isActive }) => `flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors ${isActive ? 'bg-blue-50 text-brand' : 'text-slate-600 hover:bg-slate-50 hover:text-ink'}`}><Icon className="size-[18px]" />{label}</NavLink>)}
+      <Used />
+    </aside>
+    <div className="min-w-0 flex-1 pb-20 md:pb-0">
+      <header className="sticky top-0 z-20 flex flex-wrap items-center gap-2 bg-mist/85 px-4 py-3 backdrop-blur md:px-8">
+        <span className="mr-auto md:hidden"><Logo className="!text-base" /></span>
+        <form className="relative order-last w-full md:order-none md:max-w-md md:flex-1" role="search" onSubmit={e => { e.preventDefault(); nav(`/files?q=${encodeURIComponent(new FormData(e.target).get('q'))}`); }}>
+          <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-slate-400" />
+          <input key={q} name="q" type="search" defaultValue={q} className="field !bg-white !pl-9" aria-label="Search files" placeholder="Search files..." /></form>
+        <button className="btn max-md:!px-3 md:ml-auto" onClick={() => nav('/upload')}><UploadIcon className="size-4" /><span className="max-sm:hidden">Upload</span></button>
+        <Menu label="Notifications" trigger={<span className="icon-btn relative"><Bell className="size-[18px]" /></span>}><p className="px-3 py-2 text-slate-500">You’re all caught up.</p></Menu>
+        <Menu label="Account" trigger={<Avatar name={user.name} />}>
+          <p className="truncate px-3 py-2 text-xs text-slate-500">{user.email}</p>
+          <button onClick={() => nav('/settings')}><Cog className="size-4" />Settings</button>
+          <button className="text-red-600" onClick={logout}><LogOut className="size-4" />Sign out</button></Menu>
+      </header>
+      <main className="mx-auto max-w-5xl space-y-5 px-4 pb-10 md:px-8"><Outlet /></main>
+    </div>
+    <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-slate-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden">
+      {NAV.map(([to, label, Icon]) => <NavLink key={to} to={to} className={({ isActive }) => `flex flex-col items-center gap-0.5 py-2 text-[11px] font-medium transition-colors ${isActive ? 'text-brand' : 'text-slate-500 hover:text-brand'}`}><Icon className="size-5" />{label}</NavLink>)}
+    </nav>
+  </div>;
+}
+export default function App() {
+  const { ready, user } = useAuth();
+  useEffect(() => { if (ready && !user) { clearUploads(); clearCache(); } }, [ready, user]);
+  setOwner(user?.email);
+  if (!ready) return <Loader />;
+  return <Routes>
+      <Route path="/" element={user ? <Navigate to="/home" replace /> : <Landing />} />
+      {['login', 'register', 'verify', 'forgot', 'reset'].map(m => <Route key={m} path={`/${m}`} element={<Auth key={m} mode={m} />} />)}
+      <Route path="/s/:token" element={<Shared />} /><Route path="/p/:token" element={<Shared />} />
+      <Route element={<Layout />}>
+        <Route path="/home" element={<Home />} />
+        <Route path="/files" element={<Explorer />}><Route path=":id" element={<Details />} /></Route>
+        <Route path="/upload" element={<Upload />} /><Route path="/sharing" element={<Sharing />} /><Route path="/storage" element={<Storage />} /><Route path="/settings" element={<Settings />} />
+      </Route>
+      <Route path="*" element={<Navigate to="/" />} />
+    </Routes>;
+}

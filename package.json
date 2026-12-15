@@ -1,0 +1,13 @@
+{
+  "name": "cloudbox",
+  "version": "1.0.0",
+  "description": "Site key: 0x4AAAAAAGtr7J4lQp4H7Pzw Secret: set TURNSTILE_SECRET_KEY in .env (never commit it) The Turnstile widget is already created. Finish integrating it into this project.",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs"
+}

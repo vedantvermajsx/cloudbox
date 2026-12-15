@@ -1,0 +1,26 @@
+{
+ "name": "cloudbox-backend",
+ "private": true,
+ "type": "module",
+ "engines": {
+  "node": ">=20.6"
+ },
+ "scripts": {
+  "dev": "node --watch --env-file=.env src/server.js",
+  "start": "node src/server.js",
+  "test": "node --test"
+ },
+ "dependencies": {
+  "@aws-sdk/client-s3": "^3.700.0",
+  "@aws-sdk/s3-request-presigner": "^3.700.0",
+  "argon2": "^0.41.1",
+  "cookie-parser": "^1.4.7",
+  "cors": "^2.8.5",
+  "express": "^5.0.1",
+  "express-rate-limit": "^7.4.1",
+  "helmet": "^8.0.0",
+  "jsonwebtoken": "^9.0.2",
+  "mongoose": "^8.8.0",
+  "sharp": "^0.35.6"
+ }
+}
