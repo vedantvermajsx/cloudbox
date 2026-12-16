@@ -1,0 +1,10 @@
+User-agent: *
+Allow: /
+Disallow: /home
+Disallow: /files
+Disallow: /upload
+Disallow: /sharing
+Disallow: /storage
+Disallow: /settings
+
+Sitemap: /sitemap.xml

@@ -16,7 +16,7 @@ async function handle(path, method, body) {
   if (db.day !== today()) Object.assign(db, { day: today(), daily: 0 });
   if (root === 'auth') {
     if (id === 'refresh') return db.session ? { user: db.user } : fail('No session');
-    if (id === 'register') db.user = { name: body.name, email: body.email };
+    if (id === 'register') { (body.name || '').length <= 50 || fail('Name must be 50 characters or fewer'); (body.email || '').length <= 100 || fail('Email must be 100 characters or fewer'); } if (id === 'register') db.user = { name: body.name, email: body.email };
     if (id === 'verify-otp' || id === 'reset-password') /^\d{5}$/.test(body.otp) || fail('Enter any 5 digits in demo mode');
     if (id === 'login') { db.session = true; if (body.email !== db.user.email) db.user = { name: body.email.split('@')[0], email: body.email }; }
     if (id === 'logout') db.session = false;
@@ -29,6 +29,20 @@ async function handle(path, method, body) {
   }
   if (root === 'uploads') {
     if (method === 'DELETE') { delete pending[id]; return {}; }
+    if (id === 'init-batch') {
+      let reserved = Object.values(pending).reduce((n, x) => n + x.size, 0);
+      return { items: body.files.map(f => {
+        if (db.daily + reserved + f.size > 100 * 1024 ** 2) return { error: 'Daily upload limit of 100 MB reached' };
+        reserved += f.size; const key = uid(); pending[key] = f; return { uploadId: key, url: key };
+      }) };
+    }
+    if (id === 'complete-batch') return { items: body.ids.map(i => {
+      const u = pending[i]; if (!u) return { uploadId: i, error: 'Upload session not found or expired' };
+      delete pending[i]; db.daily += u.size;
+      const assetId = uid();
+      db.assets.unshift({ _id: assetId, originalName: u.name, category: u.category, size: u.size, blob: u.file, visibility: 'private', status: 'ready', createdAt: new Date().toISOString() });
+      return { uploadId: i, assetId };
+    }) };
     if (id === 'init') {
       const reserved = Object.values(pending).reduce((n, x) => n + x.size, 0);
       if (db.daily + reserved + body.size > 100 * 1024 ** 2) fail('Daily upload limit of 100 MB reached');
@@ -39,6 +53,14 @@ async function handle(path, method, body) {
     return {};
   }
   if (root === 'links') { if (method === 'DELETE') db.links = db.links.filter(l => l._id !== id); return { items: db.links }; }
+  if (root === 'contact') {
+    if ((body.message || '').length > 1000) fail('Message must be 1000 characters or fewer');
+    if ((body.name || '').length > 50) fail('Name must be 50 characters or fewer');
+    if ((body.email || '').length > 100) fail('Email must be 100 characters or fewer');
+    if ((db.contactCount || 0) >= 3) fail('Daily contact limit of 3 messages reached. Try again tomorrow.');
+    db.contactCount = (db.contactCount || 0) + 1;
+    return { ok: true };
+  }
   if (root === 'processing') {
     if (method === 'POST') return { _id: uid(), assetId: body.assetId, category: 'video', resolution: body.resolution, status: 'done', progress: 100, outputAssetId: body.assetId };
     return id ? { _id: id, status: 'done', progress: 100 } : { items: [] };
@@ -52,7 +74,7 @@ async function handle(path, method, body) {
     const f = new URLSearchParams(q), s = f.get('sort');
     const items = db.assets.filter(a => a.originalName.toLowerCase().includes((f.get('search') || '').toLowerCase()) && (!f.get('category') || a.category === f.get('category')))
       .sort((a, b) => s === 'name' ? a.originalName.localeCompare(b.originalName) : s === 'size' ? b.size - a.size : b.createdAt.localeCompare(a.createdAt));
-    return { items: await Promise.all(items.map(a => a.category === 'image' ? view(a) : a)) };
+    return { items: await Promise.all(items.slice(0, +f.get('limit') || 100).map(a => a.category === 'image' ? view(a) : a)) };
   }
   const a = db.assets.find(x => x._id === id) || fail('File not found');
   if (sub === 'links') { const token = uid(), l = { _id: uid(), token, assetId: id, assetName: a.originalName, url: `${location.origin}/s/${token}`, expiresAt: new Date(Date.now() + body.expiresIn * 1000).toISOString() }; db.links.push(l); return l; }

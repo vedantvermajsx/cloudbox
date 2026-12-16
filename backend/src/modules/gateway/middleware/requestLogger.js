@@ -1,4 +1,4 @@
-import AuditLog from '../models/AuditLog.js';
+import { auditLogRepository } from '../repositories/auditLog.repository.js';
 let buffer = [];
 const limited = new Set(); // one "429" entry per IP per flush, so floods cannot fill the log
 const mask = email => typeof email === 'string' && email.includes('@') ? email.trim().slice(0, 254).replace(/^(.{0,2})[^@]*/, '$1***') : undefined;
@@ -24,6 +24,6 @@ export async function flushLogs() {
   if (!buffer.length) return;
   const batch = buffer;
   buffer = [];
-  await AuditLog.insertMany(batch, { ordered: false }).catch(e => console.error('Log write failed:', e.message));
+  await auditLogRepository.insertMany(batch).catch(e => console.error('Log write failed:', e.message));
 }
 setInterval(flushLogs, 2000).unref();

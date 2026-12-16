@@ -30,6 +30,7 @@ import { api } from "../services";
 import {
   CAT,
   CloseBtn,
+  ConfirmDialog,
   Logo,
   Menu,
   Modal,
@@ -38,6 +39,7 @@ import {
   SkeletonRows,
   Spinner,
   useBusy,
+  FadeImg,
   Thumb,
   useLoad,
 } from "../components/ui";
@@ -77,29 +79,31 @@ export function Explorer() {
   const items = data?.items || [],
     all = items.length > 0 && picked.length === items.length;
   const [busy, run] = useBusy();
-  const remove = (ids) =>
+  const [ask, setAsk] = useState(null), // ids waiting for delete confirmation
+    [actionError, setActionError] = useState("");
+  const remove = (ids) => setAsk(ids);
+  const confirmRemove = () => {
+    const ids = ask;
+    setAsk(null);
     run(ids.length === 1 ? ids[0] : "bulk", async () => {
-      if (
-        !confirm(
-          `Delete ${ids.length} file(s)? Their sharing links will stop working.`,
-        )
-      )
-        return;
+      setActionError("");
       try {
         for (const id of ids) await api(`/assets/${id}`, { method: "DELETE" });
       } catch (e) {
-        alert(e.message);
+        setActionError(e.message);
       }
       setPicked([]);
       await reload();
       refreshUsage();
     });
+  };
   const download = (a) =>
     run(a._id, async () => {
+      setActionError("");
       try {
         save((await api(`/assets/${a._id}/download`)).url, a.originalName);
       } catch (e) {
-        alert(e.message);
+        setActionError(e.message);
       }
     });
   return (
@@ -143,10 +147,18 @@ export function Explorer() {
         </p>
       )}
       {picked.length > 0 && (
-        <div className="flex items-center gap-3 rounded-xl bg-blue-50 px-4 py-2.5 text-sm">
-          <b>{picked.length} selected</b>
+        <div className="flex flex-wrap items-center gap-3 text-sm">
+          <span className="font-semibold">{picked.length} selected</span>
           <button
-            className="ml-auto flex items-center gap-1.5 font-medium text-red-600 disabled:opacity-50"
+            type="button"
+            className="link text-xs"
+            onClick={() => setPicked([])}
+          >
+            Clear
+          </button>
+          <button
+            type="button"
+            className="btn-solid-danger ml-auto cursor-pointer !py-1.5"
             disabled={!!busy}
             onClick={() => remove(picked)}
           >
@@ -155,11 +167,12 @@ export function Explorer() {
           </button>
         </div>
       )}
+      <Note error={actionError} />
       <Note error={error}>{data && !items.length && "No files match."}</Note>
       {!data && !error && <SkeletonRows />}
-      <div className="card !p-0">
+      <div className="card overflow-hidden !p-0">
         <div
-          className={`${COLS} border-b border-slate-100 px-4 py-3 text-xs font-semibold text-slate-500 max-md:hidden`}
+          className={`${COLS} border-b border-slate-100 bg-slate-50/60 px-4 py-3 text-xs font-semibold tracking-wide text-slate-500 uppercase max-md:hidden`}
         >
           <input
             type="checkbox"
@@ -182,7 +195,7 @@ export function Explorer() {
             return (
               <li
                 key={a._id}
-                className={`${COLS} px-4 py-3 text-sm transition-colors hover:bg-slate-50/70`}
+                className={`${COLS} px-4 py-3 text-sm transition-colors hover:bg-slate-50/70 ${picked.includes(a._id) ? 'bg-blue-50/60' : ''}`}
               >
                 <input
                   type="checkbox"
@@ -217,10 +230,10 @@ export function Explorer() {
                 <span className={`font-medium max-md:hidden ${c.text}`}>
                   {c.label}
                 </span>
-                <span className="text-slate-600 max-md:hidden">
+                <span className="font-mono text-xs text-slate-600 max-md:hidden">
                   {size(a.size)}
                 </span>
-                <span className="text-slate-500 max-md:hidden">
+                <span className="font-mono text-xs text-slate-500 max-md:hidden">
                   {ago(a.createdAt)}
                 </span>
                 {busy === a._id ? (
@@ -256,6 +269,19 @@ export function Explorer() {
           })}
         </ul>
       </div>
+      {ask && (
+        <ConfirmDialog
+          title={ask.length === 1 ? "Delete this file?" : `Delete ${ask.length} files?`}
+          message={
+            ask.length === 1
+              ? `"${items.find((x) => x._id === ask[0])?.originalName || "This file"}" will be permanently deleted and its sharing links will stop working.`
+              : "These files will be permanently deleted and their sharing links will stop working."
+          }
+          confirmLabel={ask.length === 1 ? "Delete" : `Delete ${ask.length} files`}
+          onConfirm={confirmRemove}
+          onCancel={() => setAsk(null)}
+        />
+      )}
       <Outlet context={{ reload }} />
     </>
   );
@@ -286,7 +312,7 @@ function AudioPlayer({ a }) {
   };
 
   return (
-    <div className="relative overflow-hidden rounded-2xl border border-white/10 bg-gradient-to-br from-[#0f1b3d] via-slate-900 to-slate-950 p-6 text-white shadow-lg transition-all duration-300">
+    <div className="relative overflow-hidden rounded-2xl border border-[#ffffff1a] bg-gradient-to-br from-[#0f1b3d] via-slate-900 to-slate-950 p-6 text-[#fff] shadow-lg transition-all duration-300">
       <audio
         ref={el}
         src={a.url}
@@ -306,7 +332,7 @@ function AudioPlayer({ a }) {
       />
 
       <div className={`flex items-center gap-4 transition-all duration-300 ${ready ? "opacity-100 translate-y-0" : "opacity-80"}`}>
-        <span className={`relative grid size-14 shrink-0 place-items-center rounded-2xl transition-all duration-300 ${on && !buffering ? "bg-brand/20 text-blue-300 ring-2 ring-brand/40" : "bg-white/10 text-slate-200"}`}>
+        <span className={`relative grid size-14 shrink-0 place-items-center rounded-2xl transition-all duration-300 ${on && !buffering ? "bg-brand/20 text-blue-300 ring-2 ring-brand/40" : "bg-[#ffffff1a] text-[#e2e8f0]"}`}>
           {!ready ? (
             <Spinner className="size-6 text-blue-300" />
           ) : on && !buffering ? (
@@ -331,7 +357,7 @@ function AudioPlayer({ a }) {
 
       <div className="mt-6 space-y-2">
         <div className="group relative flex h-4 items-center">
-          <div className={`h-1.5 w-full overflow-hidden rounded-full bg-white/15 ${!ready ? "skel !rounded-full" : ""}`}>
+          <div className={`h-1.5 w-full overflow-hidden rounded-full bg-[#ffffff26] ${!ready ? "skel !rounded-full" : ""}`}>
             <div className="h-full rounded-full bg-brand transition-[width] duration-100" style={{ width: `${pct}%` }} />
           </div>
           <input
@@ -363,7 +389,7 @@ function AudioPlayer({ a }) {
             aria-label="Back 10 seconds"
             disabled={!ready}
             onClick={() => jump(-10)}
-            className="rounded-lg p-1.5 text-slate-300 transition-colors hover:bg-white/10 hover:text-white disabled:opacity-40"
+            className="rounded-lg p-1.5 text-[#cbd5e1] transition-colors hover:bg-[#ffffff1a] hover:text-[#fff] disabled:opacity-40"
           >
             <SkipBack className="size-4" />
           </button>
@@ -372,7 +398,7 @@ function AudioPlayer({ a }) {
             aria-label={on ? "Pause" : "Play"}
             disabled={!ready}
             onClick={() => (on ? el.current.pause() : el.current.play())}
-            className="grid size-11 place-items-center rounded-full bg-white text-slate-900 shadow-md transition-colors hover:bg-brand hover:text-white disabled:opacity-50"
+            className="grid size-11 place-items-center rounded-full bg-[#fff] text-[#0f172a] shadow-md transition-colors hover:bg-brand hover:text-[#fff] disabled:opacity-50"
           >
             {buffering && on ? (
               <Spinner className="size-5 text-slate-900" />
@@ -387,17 +413,17 @@ function AudioPlayer({ a }) {
             aria-label="Forward 10 seconds"
             disabled={!ready}
             onClick={() => jump(10)}
-            className="rounded-lg p-1.5 text-slate-300 transition-colors hover:bg-white/10 hover:text-white disabled:opacity-40"
+            className="rounded-lg p-1.5 text-[#cbd5e1] transition-colors hover:bg-[#ffffff1a] hover:text-[#fff] disabled:opacity-40"
           >
             <SkipForward className="size-4" />
           </button>
         </div>
-        <div className="flex w-24 items-center justify-end gap-1.5 text-slate-300">
+        <div className="flex w-24 items-center justify-end gap-1.5 text-[#cbd5e1]">
           <button
             type="button"
             aria-label={muted || vol === 0 ? "Unmute" : "Mute"}
             onClick={toggleMute}
-            className="rounded p-1 transition-colors hover:bg-white/10 hover:text-white"
+            className="rounded p-1 transition-colors hover:bg-[#ffffff1a] hover:text-[#fff]"
           >
             {muted || vol === 0 ? <VolumeX className="size-4" /> : <Volume2 className="size-4" />}
           </button>
@@ -479,9 +505,10 @@ function Preview({ a, zoom = 1 }) {
   if (a.url && a.category === "image")
     return (
       <div className="max-h-[60vh] overflow-auto rounded-xl bg-slate-100">
-        <img
+        <FadeImg
           src={a.url}
           alt={a.originalName}
+          wrapClass="min-h-40"
           style={{ width: `${zoom * 100}%`, maxWidth: "none" }}
           className="block"
         />
@@ -619,7 +646,8 @@ export function Details() {
   const [busy, lock] = useBusy();
   const [zoom, setZoom] = useState(1),
     [rename, setRename] = useState(false),
-    [msg, setMsg] = useState({});
+    [msg, setMsg] = useState({}),
+    [askDel, setAskDel] = useState(false);
   const close = () =>
     nav("/files" + (params.get("q") ? `?q=${params.get("q")}` : ""));
   if (!a)
@@ -650,14 +678,24 @@ export function Details() {
         setMsg({ error: e.message });
       }
     });
-  const del = () =>
-    confirm(`Delete ${a.originalName}?`) &&
+  const del = () => setAskDel(true);
+  const confirmDel = () => {
+    setAskDel(false);
     run("delete", async () => {
       await api(`/assets/${id}`, { method: "DELETE" });
       ctx.reload();
       refreshUsage();
       close();
     });
+  };
+  const confirmEl = askDel && (
+    <ConfirmDialog
+      title="Delete this file?"
+      message={`"${a.originalName}" will be permanently deleted and its sharing links will stop working.`}
+      onConfirm={confirmDel}
+      onCancel={() => setAskDel(false)}
+    />
+  );
   const dl = () =>
     run("download", async () =>
       save((await api(`/assets/${id}/download`)).url, a.originalName),
@@ -777,6 +815,7 @@ export function Details() {
         <div className="px-5 pb-4">
           <Note error={msg.error} />
         </div>
+        {confirmEl}
       </Modal>
     );
   return (
@@ -808,6 +847,7 @@ export function Details() {
         </div>
         <Note error={msg.error} />
       </div>
+      {confirmEl}
     </Modal>
   );
 }

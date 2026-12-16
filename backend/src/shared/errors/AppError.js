@@ -1,4 +1,4 @@
-export class AppError extends Error { constructor(status, message) { super(message); this.status = status; } }
-export const fail = (status, message) => { throw new AppError(status, message); };
-/** Accept only strings, which also blocks MongoDB operator injection. */
-export const str = (v, name, max = 200) => typeof v === 'string' && v.trim() && v.length <= max ? v.trim() : fail(400, `Invalid ${name}`);
+// Barrel: each function lives in its own file under ./AppError/ . Import from here to keep existing paths working.
+export { AppError } from './AppError/AppError.js';
+export { fail } from './AppError/fail.js';
+export { str } from './AppError/str.js';

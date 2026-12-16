@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import argon2 from 'argon2';
-import User from '../../users/models/User.js';
+import { userRepository } from '../../users/repositories/user.repository.js';
+import { isDuplicate } from '../../../shared/repository/helpers.js';
 import { pendingSignups } from '../../cache/cache.service.js';
 import { PENDING_SIGNUP_MS } from '../../../shared/constants/limits.js';
 import { issueOtp, consumeOtp, startSession, rotateSession, endSession, setPassword, hashPassword, passwordOf, cookieOptions } from '../services/auth.service.js';
@@ -26,7 +27,7 @@ r.use((req, res, next) => { if (req.headers.origin && req.headers.origin !== env
 r.post('/register', authIpLimit, authEmailLimit, otpSendLimit, async (req, res) => {
   await captcha(req, 'register');
   const email = emailOf(req.body), name = str(req.body.name, 'name', 80), password = passwordOf(req.body.password);
-  if (await User.exists({ email })) fail(409, 'That email is already registered. Log in or reset your password.');
+  if (await userRepository.existsByEmail(email)) fail(409, 'That email is already registered. Log in or reset your password.');
   const pending = { name, passwordHash: await hashPassword(password) };
   await issueOtp(email, 'verify', true, name);
   pendingSignups.set(email, pending, PENDING_SIGNUP_MS);
@@ -37,7 +38,7 @@ r.post('/verify-otp', authIpLimit, authEmailLimit, async (req, res) => {
   await consumeOtp(email, 'verify', codeOf(req.body));
   const data = pendingSignups.get(email);
   if (!data) fail(410, 'Your sign-up expired. Please register again.');
-  await User.create({ email, ...data }).catch(e => { if (e.code === 11000) fail(409, 'That email is already registered'); throw e; });
+  await userRepository.create({ email, ...data }).catch(e => { if (isDuplicate(e)) fail(409, 'That email is already registered'); throw e; });
   pendingSignups.delete(email);
   res.status(201).json({});
 });
@@ -50,7 +51,7 @@ r.post('/resend-otp', authIpLimit, authEmailLimit, otpSendLimit, async (req, res
 });
 r.post('/login', authIpLimit, loginEmailIpLimit, async (req, res) => {
   await captcha(req, 'login');
-  const user = await User.findOne({ email: emailOf(req.body) });
+  const user = await userRepository.findByEmail(emailOf(req.body));
   // Never pass a non-string to argon2: that throws and turns a bad request into a 500.
   // Passwords are compared untrimmed because register stores them exactly as typed.
   const password = rawPassword(req.body.password);
@@ -66,13 +67,13 @@ r.post('/forgot-password', authIpLimit, authEmailLimit, otpSendLimit, async (req
   const email = emailOf(req.body);
   // identical response and timing whether or not the account exists
   // unknown emails get a silent decoy code, so wrong guesses answer the same way for everyone
-  void User.findOne({ email }).select('name').then(user => issueOtp(email, 'reset', Boolean(user), user?.name)).catch(e => console.error('Reset code:', e.message));
+  void userRepository.findNameByEmail(email).then(user => issueOtp(email, 'reset', Boolean(user), user?.name)).catch(e => console.error('Reset code:', e.message));
   res.json({});
 });
 r.post('/reset-password', authIpLimit, authEmailLimit, async (req, res) => {
   const email = emailOf(req.body), password = passwordOf(req.body.password); // validate before spending the code
   await consumeOtp(email, 'reset', codeOf(req.body));
-  const user = await User.findOne({ email });
+  const user = await userRepository.findByEmail(email);
   if (user) await setPassword(user, password);
   res.clearCookie('refresh', cookieOptions).json({});
 });
