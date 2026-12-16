@@ -1,7 +1,8 @@
 import { mkdir, mkdtemp, rm, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 import { MEDIA } from '../../constants.js';
-import { DiskCache } from './diskCache.js';
+import { cache } from './cache.js';
+import { queuePersist } from '../../../queue/jobs/persistDerived.job.js';
 import { Lane, BusyError } from './lane.js';
 import { Budget } from './budget.js';
 import { AppError } from '../../../../shared/errors/AppError.js';
@@ -11,7 +12,7 @@ import * as storage from '../../../storage/adapters/filebase.adapter.js';
 import { transformImage } from '../../../processing/processors/image/image.processor.js';
 import { renderVideo, extractVideoFrame } from '../../../processing/processors/video/video.processor.js';
 
-export const cache = new DiskCache({ dir: MEDIA.CACHE_DIR, maxBytes: MEDIA.CACHE_BYTES });
+export { cache };
 const lanes = {
   image: new Lane({ concurrency: MEDIA.IMAGE_CONCURRENCY, maxQueue: MEDIA.IMAGE_QUEUE }),
   video: new Lane({ concurrency: MEDIA.VIDEO_CONCURRENCY, maxQueue: MEDIA.VIDEO_QUEUE }),
@@ -20,8 +21,30 @@ export const missBudget = new Budget({ limit: MEDIA.MISSES_PER_WINDOW, windowMs:
 const flights = new Map();  // cache key -> the one run in progress; identical requests share it
 const failures = new Map(); // cache key -> { error, until }
 
+const derivedKey = (asset, plan) => `derived/${asset._id}/${plan.key}.${plan.ext}`;
+const missing = e => e?.name === 'NotFound' || e?.name === 'NoSuchKey' || e?.$metadata?.httpStatusCode === 404;
+
+/** Pulls a previously persisted derivative from the bucket into the disk cache. Returns undefined if there is none. */
+async function restore(asset, plan) {
+  const output = await cache.tempPath(plan.ext);
+  try {
+    await storage.downloadToFile(derivedKey(asset, plan), output);
+    if (!(await stat(output)).size) throw new Error('Empty object');
+    return await cache.commit(plan.key, output, plan.ext);
+  } catch (e) {
+    await cache.discard(output);
+    if (!missing(e)) console.error('derived restore failed:', e.message); // anything but "not there" falls back to rebuilding
+    return undefined;
+  }
+}
+
+/** Hands a freshly built derivative to the persist queue, which uploads it slowly in the background. Never blocks the response. */
+const persist = (asset, plan) => queuePersist({ key: plan.key, objectKey: derivedKey(asset, plan), mime: plan.mime });
+
 /** Downloads the original, builds the derivative into the cache directory and returns its cache entry. */
 async function produce(asset, plan) {
+  const restored = await restore(asset, plan);
+  if (restored) return restored;
   await mkdir(WORK_DIR, { recursive: true });
   const dir = await mkdtemp(join(WORK_DIR, 'media-'));
   const output = await cache.tempPath(plan.ext);
@@ -35,7 +58,9 @@ async function produce(asset, plan) {
       await transformImage(frame, output, plan.opts);
     } else await renderVideo(input, output, { ext: asset.extension, opts: plan.opts });
     if (!(await stat(output)).size) throw new Error('Empty output');
-    return await cache.commit(plan.key, output, plan.ext);
+    const entry = await cache.commit(plan.key, output, plan.ext);
+    persist(asset, plan);
+    return entry;
   } catch (e) {
     await cache.discard(output);
     throw e;

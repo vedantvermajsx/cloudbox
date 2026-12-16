@@ -1,8 +1,9 @@
 import { mailQueue } from '../jobs/sendMail.job.js';
 
 import { processQueue } from '../jobs/processAsset.job.js';
+import { persistQueue } from '../jobs/persistDerived.job.js';
 
-const workers = [mailQueue, processQueue];
+const workers = [mailQueue, processQueue, persistQueue];
 
 /** Consumers are started in app.js so the API and tests use the same setup. */
 export function startWorkers() {

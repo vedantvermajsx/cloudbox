@@ -7,3 +7,4 @@ export { copyObject } from './filebase/copyObject.js';
 export { deleteObject } from './filebase/deleteObject.js';
 export { downloadToFile } from './filebase/downloadToFile.js';
 export { uploadFromFile } from './filebase/uploadFromFile.js';
+export { deleteByPrefix } from './filebase/deleteByPrefix.js';

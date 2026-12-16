@@ -11,7 +11,7 @@ export async function remove(userId, id) {
   await sharingRepository.deleteByAssetIds(userId, ids);
   const keys = targets.flatMap(t => [t.objectKey, ...Object.values(t.variants || {}).filter(k => typeof k === "string" && k)]);
   // if storage fails, the sweeper retries
-  await Promise.all(keys.map(k => storage.deleteObject(k)))
+  await Promise.all([...keys.map(k => storage.deleteObject(k)), ...ids.map(i => storage.deleteByPrefix(`derived/${i}/`))])
     .then(() => assetRepository.deleteMany(userId, ids))
     .catch((e) => console.error(e.message));
 }

@@ -59,6 +59,12 @@ export class DiskCache {
     res.once('close', () => { const n = (this.#pins.get(key) ?? 1) - 1; n > 0 ? this.#pins.set(key, n) : this.#pins.delete(key); });
   }
 
+  /** Like pin(), for background work: keeps the entry from being evicted until the returned release() is called. */
+  hold(key) {
+    this.#pins.set(key, (this.#pins.get(key) ?? 0) + 1);
+    return () => { const n = (this.#pins.get(key) ?? 1) - 1; n > 0 ? this.#pins.set(key, n) : this.#pins.delete(key); };
+  }
+
   async #evict(keep) {
     for (const [key, e] of this.#index) {
       if (this.#bytes <= this.#max) return;

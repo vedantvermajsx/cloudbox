@@ -29,7 +29,7 @@ export async function sweep() {
         (k) => typeof k === "string" && k,
       ),
     ];
-    await Promise.all(keys.map((k) => storage.deleteObject(k)))
+    await Promise.all([...keys.map((k) => storage.deleteObject(k)), storage.deleteByPrefix(`derived/${a._id}/`)])
       .then(() => assetRepository.deleteMany(a.ownerId, [a._id]))
       .catch((e) => console.error(e.message));
   }
