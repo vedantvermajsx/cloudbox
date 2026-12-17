@@ -8,7 +8,7 @@
 |---|---|---|
 | 1. Foundation | Done | Many placeholder files are still empty |
 | 2. API gateway | Mostly done | Routing, JWT, headers, rate limits, health check. Audit logging to MongoDB |
-| 3. Authentication | Done, tested | OTP, Turnstile, rotating sessions, password reset, EmailJS |
+| 3. Authentication | Done, tested | OTP, self-hosted PoW CAPTCHA, rotating sessions, password reset, EmailJS |
 | 4. Storage (Filebase) | Written, untested | Never run against a real bucket |
 | 5. Uploads and quotas | Written, untested | See T1 and D3 |
 | 6. Asset management | Written, untested | |
@@ -17,9 +17,9 @@
 | 9. Testing and deployment | Started | Backend tests added, `docs/api.md` empty, not deployed |
 
 **Checks on this review:**
-- Backend tests: 5 of 5 pass on a real MongoDB, with email, Turnstile and storage simulated.
+- Backend tests: 5 of 5 pass on a real MongoDB, with email, CAPTCHA and storage simulated.
 - Frontend production build: succeeds.
-- Not tested: real EmailJS, Turnstile, Filebase, or the screens in a browser.
+- Not tested: real EmailJS, CAPTCHA, Filebase, or the screens in a browser.
 
 ## 2. Status after fixes
 
@@ -32,7 +32,7 @@
 | I2 | Fixed: `.gitignore` added |
 | I5 | Fixed: random public IDs |
 | D1 | Reduced: 500 MB per user. No global cap, so 10 full accounts fill a 5 GB plan |
-| D3 | Fixed: CAPTCHA on forgot password and resend |
+| D3 | Fixed: CAPTCHA on forgot password; resend is capped by the 1-minute code cooldown |
 | D5 | Partly fixed: interrupted uploads release their quota |
 | I1, I3, I4, I6, S2, T2, T3, D2, D4 | Open |
 
@@ -81,7 +81,7 @@ Also: unverified sign-ups are held in memory for 15 minutes and are lost on rest
 |---|---|---|---|---|
 | D1 | High | Each user may store 5 GB, but the whole Filebase free plan is 5 GB. Sign-ups are not capped | Set a small per-user cap and a global cap | Review |
 | D2 | Medium | **Victim lockout.** 20 requests with someone's email block their login for up to an hour | Limit login by email and IP together, or ask for CAPTCHA instead of blocking | Reproduced |
-| D3 | Medium | Forgot and resend have no CAPTCHA, so bots can use up the EmailJS quota | Add Turnstile and a daily global send cap | Review |
+| D3 | Medium | Forgot and resend have no CAPTCHA, so bots can use up the EmailJS quota | Add a self-hosted PoW CAPTCHA to forgot password; resend is capped by the 1-minute cooldown | Review |
 | D4 | Low | Rate limits and queued emails are lost on restart | Acceptable for now | Review |
 | D5 | Low | A crash during upload completion can leave quota reserved for the day. Parallel uploads can slightly exceed total storage | Reconcile on startup | Review |
 
@@ -101,6 +101,6 @@ If `EMAILJS_PASSWORD_CHANGED_TEMPLATE_ID` is empty, the password-changed notice 
 
 - [ ] I1: confirm the Filebase bucket is object storage, not IPFS
 - [ ] Set a global storage cap
-- [ ] Test with real Filebase, Turnstile and EmailJS
+- [ ] Test with real Filebase, CAPTCHA and EmailJS
 - [ ] D2, S2, T2, T3: remaining hardening
 - [ ] Write API docs; build media processing

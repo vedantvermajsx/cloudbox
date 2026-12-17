@@ -10,10 +10,9 @@ import authRoutes from './modules/auth/routes/auth.routes.js';
 import users from './modules/users/routes/user.routes.js';
 import uploads from './modules/uploads/routes/upload.routes.js';
 import assets from './modules/assets/routes/asset.routes.js';
-import processing from './modules/processing/routes/processing.routes.js';
+import processing from './modules/transformationService/routes/processing.routes.js';
 import usage from './modules/quotas/routes/quota.routes.js';
 import contact from './modules/gateway/routes/contact.js';
-import media from './modules/media/routes/media.routes.js';
 import { links, shared } from './modules/sharing/routes/sharing.routes.js';
 import { errorHandler } from './shared/errors/errorHandler.js';
 import { startWorkers } from './modules/queue/workers/worker.js';
@@ -21,7 +20,6 @@ export const app = express();
 startWorkers(); // consumers; imported by tests too so mail behaves like production
 if (env.TRUST_PROXY) app.set('trust proxy', env.TRUST_PROXY);
 app.use(helmet(), cors({ origin: env.CLIENT_URL, credentials: true }), requestLogger);
-app.use('/api/media', media); // before apiLimit: it has its own limit, so image grids do not use up the API quota
 app.use(apiLimit, express.json({ limit: '20kb' }), cookieParser(),
   (req, res, next) => { req.body ??= {}; next(); });
 app.get('/api/health', (req, res) => res.json({ ok: true }));

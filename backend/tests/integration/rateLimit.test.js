@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 const uri = process.env.TEST_MONGODB_URI;
 test('auth rate limits', { skip: !uri && 'set TEST_MONGODB_URI' }, async t => {
-  Object.assign(process.env, { MONGODB_URI: uri, JWT_ACCESS_SECRET: 'a'.repeat(32), JWT_REFRESH_SECRET: 'r'.repeat(32), EMAILJS_PRIVATE_KEY: '', TURNSTILE_SECRET_KEY: '', NODE_ENV: 'test' });
+  Object.assign(process.env, { MONGODB_URI: uri, JWT_ACCESS_SECRET: 'a'.repeat(32), JWT_REFRESH_SECRET: 'r'.repeat(32), EMAILJS_PRIVATE_KEY: '', ALTCHA_HMAC_SECRET: '', NODE_ENV: 'test' });
   const { default: mongoose } = await import('mongoose');
   const { app } = await import('../../src/app.js');
   await mongoose.connect(uri, { dbName: 'cloudbox_test_limits' });

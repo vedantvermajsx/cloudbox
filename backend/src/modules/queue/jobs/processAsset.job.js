@@ -1,6 +1,6 @@
 import { Queue } from '../queue.service.js';
-import { failJob, runJob, runVariants } from '../../processing/services/runner.service.js';
-import { JOB_MAX_ATTEMPTS } from '../../processing/presets.js';
+import { failJob, runJob, runVariants } from '../../transformationService/services/runner.service.js';
+import { JOB_MAX_ATTEMPTS } from '../../transformationService/presets.js';
 
 /**
  * Media processing queue. One job at a time: encoding is CPU-heavy and the host is small.
@@ -21,4 +21,4 @@ export const processQueue = new Queue({
 });
 
 export const queueProcessing = jobId => processQueue.add({ jobId });
-export const queueImageVariants = assetId => processQueue.add({ kind: 'variants', assetId });
+export const queueVariants = assetId => processQueue.add({ kind: 'variants', assetId });

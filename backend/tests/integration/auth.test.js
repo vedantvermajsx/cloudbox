@@ -12,7 +12,7 @@ test('authentication, email and password reset', { skip: !uri && 'set TEST_MONGO
     inbox.push(body.template_params.message);
     return new Response('OK');
   };
-  Object.assign(process.env, { MONGODB_URI: uri, JWT_ACCESS_SECRET: 'a'.repeat(32), JWT_REFRESH_SECRET: 'r'.repeat(32), EMAILJS_SERVICE_ID: 's', EMAILJS_TEMPLATE_ID: 't', EMAILJS_PUBLIC_KEY: 'public', EMAILJS_PRIVATE_KEY: 'private', TURNSTILE_SECRET_KEY: '', NODE_ENV: 'test', TRUST_PROXY: '1' });
+  Object.assign(process.env, { MONGODB_URI: uri, JWT_ACCESS_SECRET: 'a'.repeat(32), JWT_REFRESH_SECRET: 'r'.repeat(32), EMAILJS_SERVICE_ID: 's', EMAILJS_TEMPLATE_ID: 't', EMAILJS_PUBLIC_KEY: 'public', EMAILJS_PRIVATE_KEY: 'private', ALTCHA_HMAC_SECRET: '', NODE_ENV: 'test', TRUST_PROXY: '1' });
   let ip = '10.0.0.1'; // changed between sections to stay under the hourly limit
   const { default: mongoose } = await import('mongoose');
   const { app } = await import('../../src/app.js');

@@ -17,43 +17,48 @@ test('captcha, pending sign-up, uploads, public IDs, logout limit, logs', { skip
   });
   await new Promise(ok => s3.listen(0, ok));
   Object.assign(process.env, { MONGODB_URI: uri, JWT_ACCESS_SECRET: 'a'.repeat(32), JWT_REFRESH_SECRET: 'r'.repeat(32), NODE_ENV: 'test', TRUST_PROXY: '1', EMAILJS_PRIVATE_KEY: '',
-    TURNSTILE_SECRET_KEY: 'secret', FILEBASE_ENDPOINT: `http://127.0.0.1:${s3.address().port}`, FILEBASE_ACCESS_KEY: 'k', FILEBASE_SECRET_KEY: 's', FILEBASE_BUCKET: 'b' });
+    ALTCHA_HMAC_SECRET: 'h'.repeat(32), FILEBASE_ENDPOINT: `http://127.0.0.1:${s3.address().port}`, FILEBASE_ACCESS_KEY: 'k', FILEBASE_SECRET_KEY: 's', FILEBASE_BUCKET: 'b' });
   const realFetch = globalThis.fetch, realLog = console.log;
-  let code, action;
+  let code;
   console.log = (...a) => { code = String(a[0]).match(/ is (\d{5})/)?.[1] || code; };
-  globalThis.fetch = (url, opts) => String(url).includes('turnstile')
-    ? Promise.resolve(Response.json({ success: opts.body.get('response') === 'good', action, hostname: 'localhost' })) : realFetch(url, opts);
   const { default: mongoose } = await import('mongoose');
   const { app } = await import('../../src/app.js');
   const { flushLogs } = await import('../../src/modules/gateway/middleware/requestLogger.js');
   const { sweep } = await import('../../src/modules/uploads/services/upload.service.js');
   const { pendingSignups, Cache } = await import('../../src/modules/cache/cache.service.js');
+  const { solveChallenge } = await import('altcha-lib');
+  const { deriveKey } = await import('altcha-lib/algorithms/sha');
   await mongoose.connect(uri, { dbName: 'cloudbox_test_security' });
   await mongoose.connection.dropDatabase();
   await Promise.all(Object.values(mongoose.models).map(m => m.init()));
   const server = app.listen(0), base = `http://localhost:${server.address().port}/api`;
-  t.after(async () => { console.log = realLog; globalThis.fetch = realFetch; server.close(); s3.close(); await mongoose.connection.dropDatabase(); await mongoose.disconnect(); });
+  t.after(async () => { console.log = realLog; server.close(); s3.close(); await mongoose.connection.dropDatabase(); await mongoose.disconnect(); });
   const call = async (path, body, { token, method = body ? 'POST' : 'GET' } = {}) => {
     const res = await realFetch(base + path, { method, body: body && JSON.stringify(body), headers: { 'content-type': 'application/json', ...(token && { authorization: `Bearer ${token}` }) } });
     return { ...await res.json(), status: res.status };
+  };
+  // solve a fresh proof-of-work challenge exactly like the browser widget does
+  const solve = async () => {
+    const { parameters, signature } = await call('/auth/challenge');
+    const challenge = { parameters, signature };
+    const solution = await solveChallenge({ challenge, deriveKey });
+    return Buffer.from(JSON.stringify({ challenge, solution })).toString('base64');
   };
   const count = name => mongoose.model(name).countDocuments();
   const email = 'kim@example.com', password = 'first-password';
 
   assert.equal((await call('/auth/forgot-password', { email })).status, 400, 'forgot needs captcha');
-  action = 'register';
-  assert.equal((await call('/auth/register', { name: 'Kim', email, password, captcha: 'good' })).status, 202);
+  assert.equal((await call('/auth/register', { name: 'Kim', email, password, captcha: await solve() })).status, 202);
   assert.equal(await count('User'), 0, 'nothing stored before verification');
-  assert.equal((await call('/auth/resend-otp', { email })).status, 400, 'resend needs captcha');
+  assert.equal((await call('/auth/resend-otp', { email })).status, 429, 'resend needs no captcha, only the 1-minute cooldown');
   const pending = pendingSignups.get(email);
   pendingSignups.set(email, pending, -1);
   assert.equal((await call('/auth/verify-otp', { email, otp: code })).status, 410, 'sign-up window passed');
   assert.equal(await count('User'), 0);
   await mongoose.model('OTPRecord').updateMany({}, { sentAt: new Date(0) });
-  await call('/auth/register', { name: 'Kim', email, password, captcha: 'good' });
+  await call('/auth/register', { name: 'Kim', email, password, captcha: await solve() });
   assert.equal((await call('/auth/verify-otp', { email, otp: code })).status, 201);
-  action = 'login';
-  const { accessToken: token } = await call('/auth/login', { email, password, captcha: 'good' });
+  const { accessToken: token } = await call('/auth/login', { email, password, captcha: await solve() });
 
   const png = Buffer.concat([Buffer.from('\x89PNG', 'latin1'), Buffer.alloc(100)]);
   const init = await call('/uploads/init', { name: 'a.png', size: png.length }, { token });

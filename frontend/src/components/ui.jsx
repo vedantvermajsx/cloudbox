@@ -25,6 +25,21 @@ export const clearCache = () => {
   cache.clear();
   images.clear();
 };
+// A finished upload is pushed in by the uploader. Put it at the top, or replace the copy already there
+// (the first copy may arrive before the micro/thumbnail URLs are ready).
+function mergeNewFiles(d, add) {
+  const fresh = (add || []).filter(Boolean);
+  if (!d?.items || !fresh.length) return d;
+  const items = d.items.slice(),
+    at = new Map(items.map((x, i) => [x._id, i])),
+    lead = [];
+  for (const a of fresh) {
+    const i = at.get(a._id);
+    if (i === undefined) lead.push(a);
+    else items[i] = { ...items[i], ...a };
+  }
+  return { ...d, items: [...lead, ...items] };
+}
 // Signed URLs change on every request. Keep an image's URL for a while so the browser does not download it again.
 function keepImageUrls(data) {
   data?.items?.forEach((a) => {
@@ -69,6 +84,20 @@ export function useLoad(path) {
     if (hit && Date.now() - hit.at < FRESH) set({ path, data: hit.data });
     else load(); // stale or missing: show the old copy meanwhile, then refresh
   }, [load]);
+  // The uploader announces a finished file here, so it shows up at the top of the list without a refetch.
+  useEffect(() => {
+    if (!/^\/assets\?/.test(path) || /search=[^&]/.test(path)) return;
+    const onReady = (e) => {
+      const hit = cache.get(path);
+      if (hit) cache.set(path, { ...hit, data: mergeNewFiles(hit.data, e.detail) });
+      set((s) => {
+        const base = s.data || hit?.data;
+        return base ? { path, data: mergeNewFiles(base, e.detail), error: s.error } : s;
+      });
+    };
+    addEventListener("cloudbox:new-assets", onReady);
+    return () => removeEventListener("cloudbox:new-assets", onReady);
+  }, [path]);
   const current =
     state.path === path ? state : { data: cache.get(path)?.data };
   return { data: current.data, error: current.error, reload: load };

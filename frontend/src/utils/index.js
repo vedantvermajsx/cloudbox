@@ -9,6 +9,7 @@ export const ago = d => {
   return `${Math.floor(s / 86400)} days ago`;
 };
 export const until = d => {
+  if (!d) return 'No limit · never expires';
   const s = (new Date(d) - Date.now()) / 1000;
   if (s <= 0) return 'Expired';
   if (s < 3600) return `Expires in ${Math.max(1, Math.round(s / 60))} min`;

@@ -6,6 +6,7 @@ import { findNameByEmail } from './user/findNameByEmail.js';
 import { existsByEmail } from './user/existsByEmail.js';
 import { create } from './user/create.js';
 import { updateName } from './user/updateName.js';
+import { updateSettings } from './user/updateSettings.js';
 import { updatePasswordHash } from './user/updatePasswordHash.js';
 
 export const userRepository = {
@@ -16,5 +17,6 @@ export const userRepository = {
   existsByEmail,
   create,
   updateName,
+  updateSettings,
   updatePasswordHash,
 };

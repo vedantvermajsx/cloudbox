@@ -1,62 +1,35 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Lock, Mail, ShieldCheck } from 'lucide-react';
+import 'altcha';
 import { api, MOCK } from '../services';
 import { useAuth } from '../context/AuthContext';
 import { Field, Note, Logo, Spinner } from '../components/ui';
-const KEY = import.meta.env.VITE_TURNSTILE_SITE_KEY;
-let turnstilePromise;
-function loadTurnstile() {
-  if (window.turnstile) return Promise.resolve(window.turnstile);
-  return (turnstilePromise ??= new Promise((resolve, reject) => {
-    const existing = document.querySelector('script[src^="https://challenges.cloudflare.com/turnstile/v0/api.js"]');
-    const s = existing || document.createElement('script');
-    const onLoad = () => (window.turnstile ? resolve(window.turnstile) : reject(new Error('Turnstile unavailable')));
-    const onError = () => { turnstilePromise = null; reject(new Error('Failed to load Turnstile')); };
-    s.addEventListener('load', onLoad, { once: true });
-    s.addEventListener('error', onError, { once: true });
-    if (!existing) {
-      s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
-      s.async = true;
-      s.defer = true;
-      document.head.append(s);
-    } else if (window.turnstile) {
-      resolve(window.turnstile);
-    }
-  }));
-}
-function Captcha({ action, resetKey, value, onToken }) {
-  const ref = useRef(), widgetIdRef = useRef(null), onTokenRef = useRef(onToken);
+const CHALLENGE_URL = `${import.meta.env.VITE_API_URL}/auth/challenge`;
+/**
+ * Self-hosted proof-of-work widget: it fetches a challenge from our own API,
+ * solves it in the browser, and hands the answer to the form. Nothing is loaded
+ * from a third-party domain, so there is no external round-trip to wait on.
+ */
+function Captcha({ resetKey, value, onToken }) {
+  const ref = useRef(), onTokenRef = useRef(onToken);
   useEffect(() => { onTokenRef.current = onToken; }, [onToken]);
   useEffect(() => {
-    if (!KEY) return;
-    let gone = false;
-    loadTurnstile().then(t => {
-      if (gone || !ref.current) return;
-      widgetIdRef.current = t.render(ref.current, {
-        sitekey: KEY,
-        action,
-        callback: token => onTokenRef.current(token),
-        'expired-callback': () => onTokenRef.current(''),
-        'timeout-callback': () => onTokenRef.current(''),
-        'error-callback': () => onTokenRef.current(''),
-      });
-    }).catch(() => { if (!gone) onTokenRef.current(''); });
+    const el = ref.current;
+    if (!el) return;
+    const onVerified = e => onTokenRef.current(e.detail.payload);
+    const onState = e => { if (e.detail.state !== 'verified') onTokenRef.current(''); };
+    el.addEventListener('verified', onVerified);
+    el.addEventListener('statechange', onState);
     return () => {
-      gone = true;
-      if (widgetIdRef.current != null && window.turnstile) {
-        window.turnstile.remove(widgetIdRef.current);
-        widgetIdRef.current = null;
-      }
+      el.removeEventListener('verified', onVerified);
+      el.removeEventListener('statechange', onState);
     };
-  }, [action]);
-  useEffect(() => {
-    if (resetKey > 0 && widgetIdRef.current != null && window.turnstile) {
-      window.turnstile.reset(widgetIdRef.current);
-    }
-  }, [resetKey]);
-  if (!KEY) return <label className="flex cursor-pointer items-center gap-3 rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-sm"><input type="checkbox" className="size-5 accent-brand" checked={Boolean(value)} onChange={e => onToken(e.target.checked ? 'demo' : '')} />I’m not a robot<ShieldCheck className="ml-auto size-6 text-slate-400" aria-hidden /></label>;
-  return <div ref={ref} className="min-h-[65px]" />;
+  }, []);
+  // a new answer is needed after every failed attempt
+  useEffect(() => { if (resetKey > 0) ref.current?.reset(); }, [resetKey]);
+  if (MOCK) return <label className="flex cursor-pointer items-center gap-3 rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-sm"><input type="checkbox" className="size-5 accent-brand" checked={Boolean(value)} onChange={e => onToken(e.target.checked ? 'demo' : '')} />I’m not a robot<ShieldCheck className="ml-auto size-6 text-slate-400" aria-hidden /></label>;
+  return <div className="min-h-[78px]"><altcha-widget ref={ref} challenge={CHALLENGE_URL} name="altcha" /></div>;
 }
 /** Five single-digit boxes that behave like one input (typing, backspace, paste). */
 function Otp({ value = '', onChange }) {
@@ -85,6 +58,8 @@ export default function Auth({ mode }) {
   useEffect(() => { const t = setInterval(() => setLeft(n => Math.max(0, n - 1)), 1000); return () => clearInterval(t); }, []);
   const resendable = (mode === 'verify' || mode === 'reset') && left <= 240;
   const needsCaptcha = ['login', 'register', 'forgot'].includes(mode), otpOnly = mode === 'verify' && form.email;
+  // resend-otp needs no CAPTCHA (only the 1-minute cooldown); the reset screen's resend calls forgot-password, which does
+  const resendNeedsCaptcha = mode === 'reset';
   const run = async fn => { setBusy(true); setMsg({}); try { await fn(); } catch (e) { setMsg({ error: e.message }); setCaptcha('');
     if (/code/i.test(e.message)) set(f => ({ ...f, otp: '' })); // clear the boxes for the next try
     if (/request a new/i.test(e.message)) setLeft(0); /* enables Resend at once */ setTries(n => n + 1); } setBusy(false); };
@@ -96,7 +71,7 @@ export default function Auth({ mode }) {
     await api(PATHS[mode], { method: 'POST', body });
     nav({ register: '/verify', forgot: '/reset' }[mode] || '/login', { state: { email: form.email, notice: { verify: 'Email verified. You can log in now.', reset: 'Password updated. Log in with the new one.' }[mode] } });
   }); };
-  const resend = () => run(async () => { await api(mode === 'verify' ? '/auth/resend-otp' : '/auth/forgot-password', { method: 'POST', body: { email: form.email, captcha } }); setCaptcha(''); setLeft(300); setMsg({ text: 'If the account is eligible, a new code is on its way.' }); });
+  const resend = () => run(async () => { await api(mode === 'verify' ? '/auth/resend-otp' : '/auth/forgot-password', { method: 'POST', body: { email: form.email, ...(resendNeedsCaptcha && { captcha }) } }); setCaptcha(''); setLeft(300); setMsg({ text: 'If the account is eligible, a new code is on its way.' }); });
   const code = v => { set(f => ({ ...f, otp: v })); if (otpOnly && v.length === 5) setTimeout(() => document.getElementById('auth-form').requestSubmit(), 120); };
   return <main className="hero-glow grid min-h-screen place-items-center px-4 py-10">
     <form id="auth-form" onSubmit={submit} className="card w-full max-w-sm space-y-4 !p-7">
@@ -109,10 +84,10 @@ export default function Auth({ mode }) {
         : mode === 'verify' ? null
         : <Field key={f} label={LABELS[f]} type={f === 'password' || f === 'confirm' ? 'password' : f === 'email' ? 'email' : 'text'} placeholder={f === 'password' && mode === 'login' ? 'Enter your password' : HOLD[f]} minLength={f === 'password' && mode !== 'login' ? 8 : undefined} maxLength={f === 'name' ? 50 : f === 'email' ? 100 : undefined} autoComplete={f === 'confirm' ? 'new-password' : f === 'password' ? (mode === 'login' ? 'current-password' : 'new-password') : f} value={form[f] || ''} onChange={e => set({ ...form, [f]: e.target.value })} />)}
       {mode === 'login' && <div className="flex items-center justify-between text-sm"><label className="flex items-center gap-2"><input type="checkbox" className="size-4 accent-brand" onChange={e => set({ ...form, remember: e.target.checked })} />Remember me</label><Link className="link" to="/forgot">Forgot password?</Link></div>}
-      {(needsCaptcha || resendable) && <Captcha key={resendable ? 'resend' : mode} action={resendable ? (mode === 'verify' ? 'resend' : 'forgot') : mode} resetKey={tries} value={captcha} onToken={setCaptcha} />}
+      {(needsCaptcha || (resendable && resendNeedsCaptcha)) && <Captcha key={resendable ? 'resend' : mode} resetKey={tries} value={captcha} onToken={setCaptcha} />}
       <Note error={msg.error}>{msg.text}</Note>
       {!otpOnly && <button className="btn w-full" disabled={busy || (needsCaptcha && !captcha) || (mode === 'verify' && form.otp?.length !== 5)}>{busy && <Spinner />}{busy ? 'Please wait…' : action}</button>}
-      {mode === 'verify' || mode === 'reset' ? <p className="text-center text-sm"><button type="button" className="link disabled:opacity-50" disabled={busy || !form.email || left > 240 || !captcha} onClick={resend}>{left > 240 ? `Resend code in ${left - 240}s` : 'Resend code'}</button></p> : null}
+      {mode === 'verify' || mode === 'reset' ? <p className="text-center text-sm"><button type="button" className="link disabled:opacity-50" disabled={busy || !form.email || left > 240 || (resendNeedsCaptcha && !captcha)} onClick={resend}>{left > 240 ? `Resend code in ${left - 240}s` : 'Resend code'}</button></p> : null}
       <p className="text-center text-sm text-slate-600">
         {mode === 'login' ? <>Don’t have an account? <Link className="link" to="/register">Sign up</Link></>
           : mode === 'register' ? <>Already have an account? <Link className="link" to="/login">Login</Link></>

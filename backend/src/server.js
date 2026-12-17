@@ -5,7 +5,7 @@ import { drainWorkers, stopWorkers } from './modules/queue/workers/worker.js';
 import { flushLogs } from './modules/gateway/middleware/requestLogger.js';
 import { assetRepository } from './modules/assets/repositories/asset.repository.js';
 import { app } from './app.js';
-import { reconcileProcessing } from './modules/processing/services/reconciliation.service.js';
+import { reconcileProcessing, reconcileVariants } from './modules/transformationService/services/reconciliation.service.js';
 import { sweep } from './modules/uploads/services/upload.service.js';
 await mongoose.connect(env.MONGODB_URI);
 await Promise.all(Object.values(mongoose.models).map(m => m.init())); // unique indexes before traffic
@@ -13,6 +13,7 @@ console.log(emailReady ? 'Email: using EmailJS' : 'Email: EmailJS keys missing, 
 // public files from before random public IDs get one now
 await assetRepository.assignMissingPublicIds();
 await reconcileProcessing(); // clear temp files, re-queue conversions a restart interrupted
+await reconcileVariants(); // re-queue thumbnails a restart interrupted (the variant queue is memory-only)
 const run = () => sweep().catch(e => console.error('Sweep failed:', e.message));
 run();
 const timer = setInterval(run, 60_000);

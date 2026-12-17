@@ -5,6 +5,7 @@ import { findOwnedReady } from './asset/findOwnedReady.js';
 import { findReadyById } from './asset/findReadyById.js';
 import { findPublicByPublicId } from './asset/findPublicByPublicId.js';
 import { findReadyVariants } from './asset/findReadyVariants.js';
+import { findMissingVariants } from './asset/findMissingVariants.js';
 import { findPage } from './asset/findPage.js';
 import { findChildren } from './asset/findChildren.js';
 import { findDeleting } from './asset/findDeleting.js';
@@ -15,7 +16,8 @@ import { usageByCategory } from './asset/usageByCategory.js';
 import { totalSize } from './asset/totalSize.js';
 import { create } from './asset/create.js';
 import { update } from './asset/update.js';
-import { setVariants } from './asset/setVariants.js';
+import { setVariantKey } from './asset/setVariantKey.js';
+import { addQuality } from './asset/addQuality.js';
 import { markDeleting } from './asset/markDeleting.js';
 import { deleteMany } from './asset/deleteMany.js';
 import { assignMissingPublicIds } from './asset/assignMissingPublicIds.js';
@@ -26,6 +28,7 @@ export const assetRepository = {
   findReadyById,
   findPublicByPublicId,
   findReadyVariants,
+  findMissingVariants,
   findPage,
   findChildren,
   findDeleting,
@@ -36,7 +39,8 @@ export const assetRepository = {
   totalSize,
   create,
   update,
-  setVariants,
+  setVariantKey,
+  addQuality,
   markDeleting,
   deleteMany,
   assignMissingPublicIds,

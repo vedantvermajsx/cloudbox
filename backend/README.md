@@ -44,5 +44,5 @@ Rewrite `/api/*` on the frontend host to the backend and set `VITE_API_URL=/api`
 ## Logs, sign-up and CAPTCHA
 - Requests that change data, fail, download or open shared files are saved in `auditlogs` (capped at 50 MB).
 - Unverified sign-ups stay in memory for 15 minutes; run a single server instance.
-- Turnstile covers sign-up, login, forgot password and resend. Set TURNSTILE_SECRET_KEY here and VITE_TURNSTILE_SITE_KEY in the frontend, and list your hostnames in TURNSTILE_HOSTNAMES.
+- Self-hosted proof-of-work CAPTCHA (ALTCHA) covers sign-up, login and forgot password (verify and resend rely on the 1-minute cooldown and rate limits instead). Set `ALTCHA_HMAC_SECRET` here; the frontend widget fetches its challenge from `GET /api/auth/challenge`, so no site key or third-party domain is involved. That endpoint serves pre-generated challenges and is capped at 5 requests per minute per IP.
 - Storage limit: 500 MB per user.

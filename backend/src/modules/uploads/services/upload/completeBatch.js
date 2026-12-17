@@ -7,7 +7,7 @@ export async function completeBatch(userId, ids) {
   return Promise.all(
     ids.map((id) =>
       complete(userId, String(id)).then(
-        (assetId) => ({ uploadId: id, assetId }),
+        (asset) => ({ uploadId: id, asset }),
         (e) => ({ uploadId: id, error: e.status ? e.message : "Could not finish upload" }),
       ),
     ),

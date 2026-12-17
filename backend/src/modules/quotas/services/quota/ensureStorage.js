@@ -1,6 +1,6 @@
 import { assetRepository } from '../../../assets/repositories/asset.repository.js';
 import { uploadRepository } from '../../../uploads/repositories/upload.repository.js';
-import { processingJobRepository } from '../../../processing/repositories/processingJob.repository.js';
+import { processingJobRepository } from '../../../transformationService/repositories/processingJob.repository.js';
 import { STORAGE_BYTES, GLOBAL_STORAGE_BYTES } from '../../../../shared/constants/limits.js';
 import { fail } from '../../../../shared/errors/AppError.js';
 

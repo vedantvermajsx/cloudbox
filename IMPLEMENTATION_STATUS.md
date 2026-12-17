@@ -12,9 +12,9 @@
 - [x] Argon2id password hashing and untrimmed password comparison
 - [x] 5-digit OTP verification and password reset codes (HMAC-SHA256 hashed, 5-minute expiry, 1-minute cooldown, 3-attempt lockout)
 - [x] Rotating refresh tokens (7-day `httpOnly` cookie with replay detection) and 15-minute access tokens
-- [x] Cloudflare Turnstile end-to-end integration:
-  - [x] Explicit widget rendering in `frontend/src/features/Auth.jsx` with deduplicated script loading, `min-h-[65px]` layout-shift reservation, action binding (`login`, `register`, `forgot`, `resend`), and `window.turnstile.reset()` on retry
-  - [x] Server-side `siteverify` validation in `backend/src/modules/auth/services/turnstile.service.js` checking token format, `success === true`, `action`, and `TURNSTILE_HOSTNAMES` allowlist
+- [x] Self-hosted proof-of-work CAPTCHA (ALTCHA) end-to-end integration:
+  - [x] Widget in `frontend/src/features/Auth.jsx` using the `altcha-widget` web component with `min-h-[78px]` layout-shift reservation and `reset()` on retry; it solves the challenge in the browser, so nothing loads from a third-party domain. It guards sign-up, login and forgot password; verify and resend rely on the 1-minute code cooldown instead
+  - [x] Server-side challenge and verification in `backend/src/modules/auth/services/altcha/` (`GET /api/auth/challenge` serves a pre-generated, signed, expiring challenge from a store of up to 100, itself capped at 5/min per IP; `verifyPayload` checks the solution and rejects replays via a single-use ledger), keyed by `ALTCHA_HMAC_SECRET`
 - [x] EmailJS integration in `backend/src/modules/notifications/services/email.service.js` and `otpEmail.js` with separate template IDs (`EMAILJS_ACCOUNT_CONFIRMATION_TEMPLATE_ID`, `EMAILJS_PASS_RESET_TEMPLATE_ID`, optional `EMAILJS_PASSWORD_CHANGED_TEMPLATE_ID`) and `{{to_email}}`, `{{username}}`, `{{code}}`, `{{message}}` parameters
 
 ### Storage, Uploads, Quotas, Assets & Sharing
@@ -37,7 +37,7 @@
 ### Infrastructure & Live Verification
 - [ ] Confirm Filebase bucket is private **object storage** (not an IPFS bucket, which would expose CIDs publicly)
 - [ ] Fill `FILEBASE_BUCKET` in `backend/.env` and set `VITE_MOCK=false` in `frontend/.env` for full live testing
-- [ ] Run end-to-end tests against real Filebase, live browser Turnstile tokens, EmailJS, and MongoDB (`TEST_MONGODB_URI=... npm test`)
+- [ ] Run end-to-end tests against real Filebase, live browser CAPTCHA solves, EmailJS, and MongoDB (`TEST_MONGODB_URI=... npm test`)
 
 ### Media Processing & Queue Extensions
 - [ ] Implement asset processing jobs and workers (`backend/src/modules/processing/` and `processAsset.job.js`) for Sharp image thumbnails/optimization, FFmpeg video/audio processing, and audio metadata
@@ -47,5 +47,5 @@
 - [ ] Add strict SVG validation/sanitization or disable SVG uploads, and add malware scanning before public sharing (`T2`)
 - [ ] Upgrade Mongoose / MongoDB driver to resolve published driver advisories (`T3`)
 - [ ] Add `EMAILJS_PASSWORD_CHANGED_TEMPLATE_ID` template in EmailJS so password-changed alerts don't fall back to the reset template
-- [ ] Configure production environment (`NODE_ENV=production`, `TRUST_PROXY`, production `CLIENT_URL`, production `TURNSTILE_HOSTNAMES`, CSP headers on the frontend host, and Cloudflare/edge protection for `/api/auth/logout`)
+- [ ] Configure production environment (`NODE_ENV=production`, `TRUST_PROXY`, production `CLIENT_URL`, production `ALTCHA_HMAC_SECRET`, CSP headers on the frontend host, and Cloudflare/edge protection for `/api/auth/logout`)
 - [ ] Deploy backend and frontend, and verify `req.ip` behind the production proxy

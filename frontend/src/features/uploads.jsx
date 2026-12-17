@@ -169,15 +169,14 @@ async function runGroup(jobs) {
           continue;
         }
         update(j.key, { status: "done" });
-        if (j.resolutions.length && r.assetId)
-          Promise.all(
-            j.resolutions.map((resolution) =>
-              api("/processing", {
-                method: "POST",
-                body: { assetId: r.assetId, resolution },
-              }).catch(() => {}),
-            ),
-          );
+        if (r.asset) {
+          announce(r.asset);
+          if (j.resolutions.length)
+            api("/processing", {
+              method: "POST",
+              body: { assetId: r.asset._id, resolutions: j.resolutions },
+            }).catch(() => {});
+        }
       }
     } catch (e) {
       sent.forEach((j) =>
@@ -188,6 +187,13 @@ async function runGroup(jobs) {
   const ids = new Set(ready.map((j) => j.uploadId));
   writeHolds(readHolds().filter((h) => !ids.has(h.id)));
   refreshUsage();
+}
+// The finish response already carries the saved file, so hand it to the open lists and the new upload
+// shows up at the top without a refresh. Its micro/thumbnail are not built yet: an image reuses its own
+// URL for both, and a later load replaces them with the real ones.
+function announce(a) {
+  const quick = a.category === "image" ? { microUrl: a.url, thumbUrl: a.url } : {};
+  dispatchEvent(new CustomEvent("cloudbox:new-assets", { detail: [{ ...a, ...quick }] }));
 }
 function startMany(list) {
   const jobs = list.map(({ file, resolutions = [] }) => ({

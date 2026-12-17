@@ -3,6 +3,7 @@ import {
   Link,
   Outlet,
   useNavigate,
+  useLocation,
   useOutletContext,
   useParams,
   useSearchParams,
@@ -65,19 +66,28 @@ const COLS =
 export function Explorer() {
   const [params] = useSearchParams(),
     search = params.get("q") || "",
+    { search: query } = useLocation(),
     nav = useNavigate();
   const [category, setCategory] = useState(params.get("category") || ""),
     [sort, setSort] = useState("date"),
+    [page, setPage] = useState(1),
     [picked, setPicked] = useState([]);
   const { data, error, reload } = useLoad(
-    `/assets?${new URLSearchParams({ search, category, sort })}`,
+    `/assets?${new URLSearchParams({ search, category, sort, page })}`,
   );
   useEffect(() => {
     addEventListener("cloudbox:usage", reload);
     return () => removeEventListener("cloudbox:usage", reload);
   }, [reload]);
+  // a new filter or search always starts from the first page
+  useEffect(() => setPage(1), [search, category, sort]);
   const items = data?.items || [],
-    all = items.length > 0 && picked.length === items.length;
+    all = items.length > 0 && picked.length === items.length,
+    pages = data?.pages || 1;
+  // e.g. after deleting the last item of the last page
+  useEffect(() => {
+    if (data && page > pages) setPage(pages);
+  }, [data, page, pages]);
   const [busy, run] = useBusy();
   const [ask, setAsk] = useState(null), // ids waiting for delete confirmation
     [actionError, setActionError] = useState("");
@@ -211,7 +221,7 @@ export function Explorer() {
                   }
                 />
                 <Link
-                  to={`/files/${a._id}${location.search}`}
+                  to={`/files/${a._id}${query}`}
                   className="group flex min-w-0 items-center gap-3"
                 >
                   <span className="relative shrink-0">
@@ -269,6 +279,38 @@ export function Explorer() {
           })}
         </ul>
       </div>
+      {pages > 1 && (
+        <nav
+          className="flex items-center justify-between gap-3 text-sm"
+          aria-label="Pagination"
+        >
+          <button
+            type="button"
+            className="btn2 !py-1.5"
+            disabled={page <= 1}
+            onClick={() => {
+              setPicked([]);
+              setPage((p) => Math.max(1, p - 1));
+            }}
+          >
+            Previous
+          </button>
+          <span className="font-medium text-slate-500 tabular-nums">
+            Page {page} of {pages}
+          </span>
+          <button
+            type="button"
+            className="btn2 !py-1.5"
+            disabled={page >= pages}
+            onClick={() => {
+              setPicked([]);
+              setPage((p) => Math.min(pages, p + 1));
+            }}
+          >
+            Next
+          </button>
+        </nav>
+      )}
       {ask && (
         <ConfirmDialog
           title={ask.length === 1 ? "Delete this file?" : `Delete ${ask.length} files?`}
@@ -451,7 +493,11 @@ function AudioPlayer({ a }) {
 function VideoPlayer({ a }) {
   const ref = useRef();
   const [quality, setQuality] = useState("Original");
-  const options = [{ label: "Original", url: a.url, size: a.size }, ...(a.qualities || [])];
+  const options = [
+    { label: "Original", url: a.url, size: a.size },
+    ...(a.qualities || []),
+    ...(a.conversions || []),
+  ];
   const current = options.find((o) => o.label === quality) || options[0];
 
   const switchQuality = (nextLabel) => {
@@ -549,91 +595,97 @@ const Status = ({ s }) => (
   </span>
 );
 
-function VideoConvert({ assetId, existing = [], onDone }) {
-  const available = [360, 480, 720, 1080].filter((p) => !existing.includes(`${p}p`));
-  const [res, setRes] = useState(available[0] ?? 720),
-    [job, setJob] = useState(null),
+const CONVERT_SIZES = { image: [640, 1280, 1920], video: [360, 480, 720, 1080] };
+const sizeLabel = (category, n) => `${n}${category === "video" ? "p" : "px"}`;
+
+function Convert({ assetId, category, existing = [] }) {
+  const presets = CONVERT_SIZES[category] || [];
+  const available = presets.filter((n) => !existing.includes(sizeLabel(category, n)));
+  const [picked, setPicked] = useState([]),
+    [jobs, setJobs] = useState([]),
     [err, setErr] = useState(""),
     [starting, setStarting] = useState(false);
   useEffect(() => {
-    if (available.length && !available.includes(res)) setRes(available[0]);
+    setPicked((p) => p.filter((n) => available.includes(n)));
   }, [existing.join(",")]);
-  useEffect(() => {
-    if (!job || (job.status !== "queued" && job.status !== "running")) return;
-    const t = setInterval(async () => {
-      try {
-        const next = await api(`/processing/${job._id}`);
-        setJob(next);
-        if (next.status === "done") {
-          onDone?.();
-          refreshUsage();
-        }
-        if (next.status === "failed") setErr(next.error || "Conversion failed");
-      } catch (e) {
-        setErr(e.message);
-      }
-    }, 2000);
-    return () => clearInterval(t);
-  }, [job?._id, job?.status]);
-  if (!available.length && !job) return null;
+  if (!available.length && !jobs.length) return null;
+  // No polling: the panel shows the jobs the server returned when they were started. A finished
+  // conversion arrives with the next refetch of the file, where it also leaves the "Convert to" list.
+  const toggle = (n) => {
+    setErr("");
+    setPicked((p) => (p.includes(n) ? p.filter((x) => x !== n) : [...p, n]));
+  };
   const start = async () => {
     setErr("");
     setStarting(true);
     try {
-      setJob(
+      setJobs(
         await api("/processing", {
           method: "POST",
-          body: { assetId, resolution: res },
+          body: { assetId, resolutions: picked },
         }),
       );
+      refreshUsage();
     } catch (e) {
       setErr(e.message);
     } finally {
       setStarting(false);
     }
   };
-  const active = job && (job.status === "queued" || job.status === "running");
   return (
     <div className="space-y-2 border-t border-slate-100 px-5 py-3">
-      <div className="flex flex-wrap items-center gap-2 text-sm">
-        <span className="font-medium text-slate-600">Convert video:</span>
-        <select
-          aria-label="Target resolution"
-          className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-sm font-medium text-ink"
-          value={res}
-          disabled={active || starting || !available.length}
-          onChange={(e) => setRes(+e.target.value)}
-        >
-          {available.map((p) => (
-            <option key={p} value={p}>
-              {p}p
-            </option>
+      {!!available.length && (
+        <div className="flex flex-wrap items-center gap-1.5 text-sm">
+          <span className="font-medium text-slate-600">Convert to:</span>
+          {available.map((n) => (
+            <button
+              key={n}
+              type="button"
+              disabled={starting}
+              onClick={() => toggle(n)}
+              className={`rounded-md border px-2 py-1 text-xs font-medium transition-colors ${
+                picked.includes(n)
+                  ? "border-brand bg-blue-50 text-brand"
+                  : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
+              }`}
+            >
+              {sizeLabel(category, n)}
+            </button>
           ))}
-        </select>
-        <button
-          type="button"
-          className="btn2 !py-1.5"
-          disabled={active || starting}
-          onClick={start}
-        >
-          {(active || starting) && <Spinner />}Convert
-        </button>
-        {active && (
-          <span className="text-xs text-slate-500 capitalize">
-            {job.status}
-            {job.progress ? ` · ${job.progress}%` : ""}
-          </span>
-        )}
-        {job?.status === "done" && job.outputAssetId && (
-          <Link
-            className="link ml-auto text-xs font-medium"
-            to={`/files/${job.outputAssetId}`}
+          <button
+            type="button"
+            className="btn2 !py-1.5"
+            disabled={starting || !picked.length}
+            onClick={start}
           >
-            Open converted file →
-          </Link>
-        )}
-      </div>
-      <Note error={err} />
+            {starting && <Spinner />}
+            Convert{picked.length > 1 ? ` ${picked.length}` : ""}
+          </button>
+        </div>
+      )}
+      {jobs.map((j) => (
+        <div
+          key={j._id}
+          className="flex items-center gap-2 text-xs text-slate-500"
+        >
+          <span className="font-medium text-slate-600">
+            {sizeLabel(category, j.resolution)}
+          </span>
+          <span className="capitalize">
+            {j.status}
+            {j.progress ? ` · ${j.progress}%` : ""}
+          </span>
+          {j.status === "failed" && (
+            <span className="text-red-600">{j.error}</span>
+          )}
+          {j.status === "done" && j.outputAssetId && (
+            <Link className="link font-medium" to={`/files/${j.outputAssetId}`}>
+              Open →
+            </Link>
+          )}
+        </div>
+      ))}
+      {!!err && <Note error={err} />}
     </div>
   );
 }
@@ -647,7 +699,8 @@ export function Details() {
   const [zoom, setZoom] = useState(1),
     [rename, setRename] = useState(false),
     [msg, setMsg] = useState({}),
-    [askDel, setAskDel] = useState(false);
+    [askDel, setAskDel] = useState(false),
+    [imgQ, setImgQ] = useState(null);
   const close = () =>
     nav("/files" + (params.get("q") ? `?q=${params.get("q")}` : ""));
   if (!a)
@@ -697,9 +750,19 @@ export function Details() {
     />
   );
   const dl = () =>
-    run("download", async () =>
-      save((await api(`/assets/${id}/download`)).url, a.originalName),
-    );
+    run("download", async () => {
+      save((await api(`/assets/${id}/download`)).url, a.originalName);
+    });
+  const imgQuality =
+    a.category === "image" && (a.qualities?.length || a.conversions?.length)
+      ? [
+          { label: "Original", url: a.url },
+          ...(a.qualities || []),
+          ...(a.conversions || []),
+        ]
+      : null;
+  const chosen = imgQuality?.find((o) => o.label === imgQ);
+  const displayAsset = chosen ? { ...a, url: chosen.url } : a;
   const media = ["image", "video", "audio"].includes(a.category) && a.url,
     c = CAT[a.category];
   const title = rename ? (
@@ -757,14 +820,33 @@ export function Details() {
           <Thumb a={a} />
           {title}
           <span className="text-xs font-medium text-brand max-sm:hidden">
-            {size(a.size)}
+            {size(displayAsset.size)}
           </span>
           {menu}
           <CloseBtn onClick={close} />
         </div>
         <div className="px-5">
-          <Preview a={a} zoom={zoom} />
+          <Preview a={displayAsset} zoom={zoom} />
         </div>
+        {imgQuality && (
+          <div className="flex flex-wrap items-center gap-1.5 px-5 pt-3 text-xs">
+            <span className="font-medium text-slate-500">Quality:</span>
+            {imgQuality.map((o) => (
+              <button
+                key={o.label}
+                type="button"
+                onClick={() => setImgQ(o.label)}
+                className={`rounded-md border px-2 py-1 font-medium transition-colors ${
+                  (o.label === "Original" && !imgQ) || o.label === imgQ
+                    ? "border-brand bg-blue-50 text-brand"
+                    : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
+                }`}
+              >
+                {o.label}
+              </button>
+            ))}
+          </div>
+        )}
         <div className="flex items-center gap-2 px-5 py-4">
           <span className="badge">
             <c.Icon className="size-3.5" />
@@ -802,14 +884,13 @@ export function Details() {
             Download
           </button>
         </div>
-        {a.category === "video" && (
-          <VideoConvert
+        {(a.category === "image" || a.category === "video") && (
+          <Convert
             assetId={a._id}
-            existing={a.qualities?.map((q) => q.label) || []}
-            onDone={() => {
-              reload();
-              ctx.reload();
-            }}
+            category={a.category}
+            existing={[...(a.qualities || []), ...(a.conversions || [])].map(
+              (q) => q.label,
+            )}
           />
         )}
         <div className="px-5 pb-4">
@@ -1017,8 +1098,8 @@ function ShareModal({ a, onBack }) {
 }
 
 export function Shared() {
-  const { token } = useParams(),
-    { data: a, error } = useLoad(`/shared/${token}`);
+  const { token } = useParams();
+  const { data: a, error } = useLoad(`/shared/${token}`);
   return (
     <main className="hero-glow min-h-screen px-4 py-8">
       <div className="mx-auto max-w-2xl space-y-5">

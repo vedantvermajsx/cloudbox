@@ -4,8 +4,8 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import sharp from 'sharp';
-import { generateImageVariants } from '../../src/modules/processing/processors/image/image.processor.js';
-import { AUTO_IMAGE_VARIANTS } from '../../src/modules/processing/presets.js';
+import { generateImageVariants } from '../../src/modules/transformationService/processors/image/image.processor.js';
+import { AUTO_IMAGE_VARIANTS } from '../../src/modules/transformationService/presets.js';
 
 test('generateImageVariants creates 64x64 micro and 320px thumb', async t => {
   const dir = await mkdtemp(join(tmpdir(), 'cloudbox-variants-test-'));

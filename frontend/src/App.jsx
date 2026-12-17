@@ -284,11 +284,14 @@ export default function App() {
           <Route path="/terms" element={<Terms />} />
           <Route path="/support" element={<Support />} />
           <Route path="/s/:token" element={<Shared />} />
+          <Route path="/s/:token/*" element={<Shared />} />
           <Route path="/p/:token" element={<Shared />} />
+          <Route path="/p/:token/*" element={<Shared />} />
           <Route element={<Layout />}>
             <Route path="/home" element={<Home />} />
             <Route path="/files" element={<Explorer />}>
               <Route path=":id" element={<Details />} />
+              <Route path=":id/*" element={<Details />} />
             </Route>
             <Route path="/upload" element={<Upload />} />
             <Route path="/sharing" element={<Sharing />} />

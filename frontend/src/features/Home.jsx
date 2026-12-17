@@ -25,9 +25,7 @@ export function Home() {
   }, [usage.reload, files.reload]);
   useUploads(); // redraw when an upload is cancelled
   const loading = !usage.data, u = usage.data || {}, h = new Date().getHours();
-  const holds = heldUploads(), waiting = holds.length > 0;
-  // check again while space is held, so the figures recover without a refresh
-  useEffect(() => { if (!waiting) return; const t = setInterval(usage.reload, 30_000); return () => clearInterval(t); }, [waiting, usage.reload]);
+  const holds = heldUploads();
   // never show more than the server says is reserved
   const held = Math.min(holds.reduce((n, x) => n + x.size, 0), u.pendingBytes || 0);
   const mins = Math.ceil((Math.min(...holds.map(x => x.until)) - Date.now()) / 60_000);

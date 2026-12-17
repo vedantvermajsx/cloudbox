@@ -31,6 +31,8 @@ const schema = new Schema(
       micro: String,
       thumb: String,
     },
+    // Auto-generated quality variants, e.g. { label: '640px', key: 'users/…/variants/…-640px.jpg', size, mime }.
+    qualities: [{ label: String, key: String, size: Number, mime: String }],
   },
   { timestamps: true },
 );

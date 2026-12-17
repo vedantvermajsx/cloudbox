@@ -22,7 +22,11 @@ async function handle(path, method, body) {
     if (id === 'logout') db.session = false;
     return { user: db.user };
   }
-  if (root === 'users') { if (sub || id === 'me' && method === 'POST') return {}; return Object.assign(db.user, body); }
+  if (root === 'users') {
+    if (sub === 'settings') { db.user.settings = { ...db.user.settings, ...body }; return { settings: db.user.settings }; }
+    if (sub || id === 'me' && method === 'POST') return {};
+    return Object.assign(db.user, body);
+  }
   if (root === 'usage') {
     const by = {}; db.assets.forEach(a => by[a.category] = (by[a.category] || 0) + a.size);
     return { by, storedBytes: db.assets.reduce((n, a) => n + a.size, 0), totalBytes: 500 * 1024 ** 2, count: db.assets.length, dailyBytes: db.daily, dailyLimit: 100 * 1024 ** 2, links: db.links.length };
@@ -36,13 +40,13 @@ async function handle(path, method, body) {
         reserved += f.size; const key = uid(); pending[key] = f; return { uploadId: key, url: key };
       }) };
     }
-    if (id === 'complete-batch') return { items: body.ids.map(i => {
+    if (id === 'complete-batch') return { items: await Promise.all(body.ids.map(async i => {
       const u = pending[i]; if (!u) return { uploadId: i, error: 'Upload session not found or expired' };
       delete pending[i]; db.daily += u.size;
-      const assetId = uid();
-      db.assets.unshift({ _id: assetId, originalName: u.name, category: u.category, size: u.size, blob: u.file, visibility: 'private', status: 'ready', createdAt: new Date().toISOString() });
-      return { uploadId: i, assetId };
-    }) };
+      const a = { _id: uid(), originalName: u.name, category: u.category, size: u.size, blob: u.file, visibility: 'private', status: 'ready', createdAt: new Date().toISOString() };
+      db.assets.unshift(a);
+      return { uploadId: i, asset: await view(a) };
+    })) };
     if (id === 'init') {
       const reserved = Object.values(pending).reduce((n, x) => n + x.size, 0);
       if (db.daily + reserved + body.size > 100 * 1024 ** 2) fail('Daily upload limit of 100 MB reached');
@@ -66,18 +70,19 @@ async function handle(path, method, body) {
     return id ? { _id: id, status: 'done', progress: 100 } : { items: [] };
   }
   if (root === 'shared') {
-    const l = db.links.find(x => x.token === id && new Date(x.expiresAt) > new Date());
+    const l = db.links.find(x => x.token === id && (!x.expiresAt || new Date(x.expiresAt) > new Date()));
     const a = db.assets.find(x => l ? x._id === l.assetId : x._id === id && x.visibility === 'public');
     return a ? view(a) : fail('This link is private, expired or revoked');
   }
   if (!id) {
     const f = new URLSearchParams(q), s = f.get('sort');
+    const page = Math.max(1, +f.get('page') || 1), per = Math.min(20, Math.max(1, +f.get('limit') || 20));
     const items = db.assets.filter(a => a.originalName.toLowerCase().includes((f.get('search') || '').toLowerCase()) && (!f.get('category') || a.category === f.get('category')))
       .sort((a, b) => s === 'name' ? a.originalName.localeCompare(b.originalName) : s === 'size' ? b.size - a.size : b.createdAt.localeCompare(a.createdAt));
-    return { items: await Promise.all(items.slice(0, +f.get('limit') || 100).map(a => a.category === 'image' ? view(a) : a)) };
+    return { items: await Promise.all(items.slice((page - 1) * per, page * per).map(a => a.category === 'image' ? view(a) : a)), pages: Math.max(1, Math.ceil(items.length / per)) };
   }
   const a = db.assets.find(x => x._id === id) || fail('File not found');
-  if (sub === 'links') { const token = uid(), l = { _id: uid(), token, assetId: id, assetName: a.originalName, url: `${location.origin}/s/${token}`, expiresAt: new Date(Date.now() + body.expiresIn * 1000).toISOString() }; db.links.push(l); return l; }
+  if (sub === 'links') { const token = uid(), l = { _id: uid(), token, assetId: id, assetName: a.originalName, url: `${location.origin}/s/${token}`, expiresAt: body.expiresIn ? new Date(Date.now() + body.expiresIn * 1000).toISOString() : null }; db.links.push(l); return l; }
   if (sub === 'download') return { url: (await view(a)).url };
   if (method === 'PATCH') Object.assign(a, body);
   if (method === 'DELETE') { db.assets = db.assets.filter(x => x !== a); db.links = db.links.filter(l => l.assetId !== id); }
@@ -85,6 +90,7 @@ async function handle(path, method, body) {
 }
 export async function api(path, { method = 'GET', body = {} } = {}) {
   db ||= await load() || seed();
+  db.user.settings ??= { image: [640], video: [360] }; // smallest quality only, like the server default
   const out = await handle(path, method, body);
   await save(db);
   return structuredClone(out);

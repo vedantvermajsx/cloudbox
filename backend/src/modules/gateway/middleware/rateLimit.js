@@ -6,6 +6,7 @@ export { loginEmailIpLimit } from './rateLimit/loginEmailIpLimit.js';
 export { otpSendLimit } from './rateLimit/otpSendLimit.js';
 export { passwordChangeLimit } from './rateLimit/passwordChangeLimit.js';
 export { logoutLimit } from './rateLimit/logoutLimit.js';
+export { challengeLimit } from './rateLimit/challengeLimit.js';
 export { convertLimit } from './rateLimit/convertLimit.js';
 export { mediaLimit } from './rateLimit/mediaLimit.js';
 export { contactIpLimit } from './rateLimit/contactIpLimit.js';

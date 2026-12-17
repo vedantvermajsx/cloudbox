@@ -8,7 +8,7 @@ export const FEATURES = [
 
 export const SECURITY_ITEMS = [
   ['Argon2id + Rotating Sessions', 'Passwords use Argon2id; refresh cookies rotate on every request with replay detection.', KeyRound],
-  ['Cloudflare Turnstile + OTP', 'Auth endpoints are protected by Turnstile verification, rate limits, and 5-minute OTPs.', Fingerprint],
+  ['Self-hosted PoW CAPTCHA + OTP', 'Auth endpoints are protected by a self-hosted proof-of-work check, rate limits, and 5-minute OTPs.', Fingerprint],
   ['Content & Demuxer Checks', 'Uploads verify magic bytes; video transcoding enforces file-only demuxers and size caps.', ScanSearch],
   ['Audit Trail & Health', 'Logins, sharing, and deletions are recorded in capped MongoDB audit logs.', ScrollText],
 ];
