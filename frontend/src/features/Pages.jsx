@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Bell, ChevronLeft, ChevronRight, CloudUpload, Copy, HardDrive, Lock, Monitor, Moon, Palette, Share2, SlidersHorizontal, Sun, User } from 'lucide-react';
+import { Bell, ChevronLeft, ChevronRight, CloudUpload, Copy, HardDrive, Lock, Monitor, Moon, Palette, Share2, SlidersHorizontal, Sparkles, Sun, User } from 'lucide-react';
 import { api } from '../services';
 import { useAuth } from '../context/AuthContext';
 import { Avatar, CAT, ConfirmDialog, Field, Note, SkeletonRows, Spinner, useBusy, useLoad } from '../components/ui';
@@ -56,7 +56,7 @@ export function Sharing() {
   </>;
 }
 
-const TABS = [['Profile', User], ['Security', Lock], ['Notifications', Bell], ['Storage', HardDrive], ['Quality', SlidersHorizontal], ['Appearance', Palette]];
+const TABS = [['Profile', User], ['Security', Lock], ['Notifications', Bell], ['Storage', HardDrive], ['Quality', SlidersHorizontal], ['AI & Privacy', Sparkles], ['Appearance', Palette]];
 export function Settings() {
   const { user, setUser, logout } = useAuth();
   const [busy, run] = useBusy();
@@ -92,6 +92,7 @@ export function Settings() {
         {tab === 'Notifications' && <div className="space-y-4">{pref('notify-upload', 'Email me when processing finishes')}{pref('notify-share', 'Email me before a sharing link expires')}</div>}
         {tab === 'Storage' && <StorageSummary />}
         {tab === 'Quality' && <MediaQuality />}
+        {tab === 'AI & Privacy' && <AiPrivacy />}
         {tab === 'Appearance' && <div className="space-y-5"><ThemePicker />{pref('large-text', 'Larger text', on => document.documentElement.style.fontSize = on ? '112%' : '')}</div>}
         <Note error={msg.error}>{msg.text}</Note>
       </div>
@@ -126,6 +127,29 @@ function MediaQuality() {
     {group('image', 'Image sizes', IMAGE_PRESETS, 'px')}
     {group('video', 'Video sizes', VIDEO_PRESETS, 'p')}
     <button className="btn" disabled={!!busy} onClick={save}>{busy && <Spinner />}Save quality settings</button>
+    <Note error={msg.error}>{msg.text}</Note>
+  </div>;
+}
+// Opt in before any file is analysed for search. Off by default; turning it off removes the stored
+// tags, embeddings and text (files are never deleted). Safety scanning is always on and not optional.
+function AiPrivacy() {
+  const { user, setUser } = useAuth(), [busy, run] = useBusy(), [msg, setMsg] = useState({});
+  const on = user.settings?.aiContentAccess === true;
+  const flip = () => run('ai', async () => {
+    try { const d = await api('/users/me/settings', { method: 'PATCH', body: { aiContentAccess: !on } }); setUser({ ...user, settings: d.settings }); setMsg({ text: !on ? 'On. New files will be tagged as they upload.' : 'Off. Stored tags and search data were removed.' }); }
+    catch (e) { setMsg({ error: e.message }); }
+  });
+  return <div className="max-w-md space-y-5">
+    <p className="text-sm text-slate-500">Search your files by what’s in them, not just their name.</p>
+    <label className="flex items-start gap-3 rounded-lg border border-slate-200 p-3 text-sm">
+      <input type="checkbox" className="mt-0.5 size-4 accent-brand" checked={on} disabled={!!busy} onChange={flip} />
+      <span><b className="block">Search by meaning</b><span className="text-slate-500">Analyse images, videos and documents on this device to add tags, so you can describe what you’re looking for. Off by default.</span></span>
+    </label>
+    <ul className="space-y-1.5 text-xs text-slate-500">
+      <li>• Only your own files are analysed, and only while this is on.</li>
+      <li>• Turning it off deletes the stored tags, embeddings and text. Your files are never deleted.</li>
+      <li>• Safety scanning always runs and can’t be turned off: flagged files ask you to review before sharing.</li>
+    </ul>
     <Note error={msg.error}>{msg.text}</Note>
   </div>;
 }

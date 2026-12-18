@@ -17,6 +17,11 @@ export const clip = () => new Promise(done => {
 });
 export const seed = () => ({
   user: { name: 'Alex Johnson', email: 'alex@example.com' }, session: false, links: [], day: '', daily: 0,
-  assets: [['vacation.jpg', 'image', scene('#8ec9f5', '#2f5d46')], ['birthday.mp4', 'video', null], ['song.mp3', 'audio', beep()], ['app.apk', 'application', new Blob(['demo apk'])], ['archive.zip', 'archive', new Blob(['demo zip'])]]
-    .map(([originalName, category, blob], i) => ({ _id: String(i + 1), originalName, category, blob, size: [2400000, 48700000, 4200000, 18700000, 12100000][i], visibility: 'private', status: 'ready', createdAt: new Date(Date.now() - (i + 1) * 72e5).toISOString() })),
+  assets: [
+    ['vacation.jpg', 'image', scene('#8ec9f5', '#2f5d46'), ['beach', 'sea', 'mountains', 'sky', 'landscape', 'holiday']],
+    ['birthday.mp4', 'video', null, ['party', 'celebration', 'cake', 'friends', 'birthday']],
+    ['song.mp3', 'audio', beep(), ['music', 'song', 'audio', 'sound']],
+    ['app.apk', 'application', new Blob(['demo apk']), ['android', 'app', 'mobile', 'software']],
+    ['archive.zip', 'archive', new Blob(['demo zip']), ['archive', 'zip', 'compressed', 'backup']],
+  ].map(([originalName, category, blob, tags], i) => ({ _id: String(i + 1), originalName, category, blob, size: [2400000, 48700000, 4200000, 18700000, 12100000][i], visibility: 'private', status: 'ready', createdAt: new Date(Date.now() - (i + 1) * 72e5).toISOString(), ai: { tags, flagged: false } })),
 });

@@ -20,4 +20,16 @@ if (e.TRUST_PROXY && !/^[0-5]$/.test(e.TRUST_PROXY)) throw new Error('TRUST_PROX
 const clientUrl = (e.CLIENT_URL || 'http://localhost:5173').replace(/\/$/, '');
 // public address of this API; falls back to the web app's address when both share one host
 const apiUrl = (e.API_URL || clientUrl).replace(/\/$/, '');
-export const env = { ...e, PORT: e.PORT || 3000, CLIENT_URL: clientUrl, API_URL: apiUrl, TRUST_PROXY: Number(e.TRUST_PROXY || 0) };
+// the AI worker's query endpoint (meaning search). It can stay loopback when both processes share a host.
+const aiQueryUrl = (e.AI_QUERY_URL || 'http://127.0.0.1:4100').replace(/\/$/, '');
+export const env = {
+  ...e,
+  PORT: e.PORT || 3000,
+  CLIENT_URL: clientUrl,
+  API_URL: apiUrl,
+  TRUST_PROXY: Number(e.TRUST_PROXY || 0),
+  AI_QUERY_URL: aiQueryUrl,
+  // shared secret sent as the x-ai-token header; only needed when the worker is reachable beyond loopback
+  AI_QUERY_TOKEN: e.AI_QUERY_TOKEN,
+  AI_QUERY_TIMEOUT_MS: Number(e.AI_QUERY_TIMEOUT_MS || 5000),
+};

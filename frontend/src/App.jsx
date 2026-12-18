@@ -16,6 +16,7 @@ import {
   LogOut,
   Search,
   Settings as Cog,
+  Sparkles,
   Moon,
   Share2,
   Sun,
@@ -152,7 +153,18 @@ function Layout() {
     nav = useNavigate(),
     { pathname, search } = useLocation();
   if (!user) return <Navigate to="/login" replace />;
-  const q = new URLSearchParams(search).get("q") || "";
+  const params = new URLSearchParams(search),
+    q = params.get("q") || "",
+    // "Search by meaning" (RAG) is a mode carried in the URL, offered only when the owner opted in.
+    semantic = params.get("semantic") === "1",
+    aiOn = user.settings?.aiContentAccess === true;
+  const toggleAi = () => {
+    if (!aiOn) return nav("/settings");
+    const next = new URLSearchParams(search);
+    if (semantic) next.delete("semantic");
+    else next.set("semantic", "1");
+    nav(`/files?${next}`);
+  };
   return (
     <div className="min-h-screen md:flex">
       <aside className="sticky top-0 hidden h-screen w-56 shrink-0 flex-col gap-2 border-r border-slate-200 bg-white p-4 md:flex">
@@ -185,21 +197,45 @@ function Layout() {
             role="search"
             onSubmit={(e) => {
               e.preventDefault();
-              nav(
-                `/files?q=${encodeURIComponent(new FormData(e.target).get("q"))}`,
-              );
+              const next = new URLSearchParams(),
+                v = new FormData(e.target).get("q");
+              if (v) next.set("q", v);
+              if (semantic) next.set("semantic", "1");
+              nav(`/files?${next}`);
             }}
           >
             <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-slate-400" />
             <input
-              key={q}
+              key={`${q}${semantic ? "~" : ""}`}
               name="q"
               type="search"
               defaultValue={q}
-              className="field bg-slate-50/70! py-1.5! pl-9! focus:!bg-white"
+              className="field bg-slate-50/70! py-1.5! pr-9! pl-9! focus:!bg-white"
               aria-label="Search files"
-              placeholder="Search objects..."
+              placeholder={semantic ? "Describe what you’re looking for…" : "Search objects..."}
             />
+            <button
+              type="button"
+              aria-pressed={semantic}
+              aria-label={
+                !aiOn
+                  ? "Turn on search by meaning in Settings"
+                  : semantic
+                    ? "Search by name instead"
+                    : "Search by meaning"
+              }
+              title={
+                !aiOn
+                  ? "Turn on “Search by meaning” in Settings → AI & Privacy"
+                  : semantic
+                    ? "Search by meaning is on — click to search by name"
+                    : "Search by what’s in the file"
+              }
+              onClick={toggleAi}
+              className={`absolute top-1/2 right-2 grid size-6 -translate-y-1/2 place-items-center rounded-md transition-colors ${semantic && aiOn ? "bg-blue-50 text-brand" : "text-slate-400 hover:text-ink"}`}
+            >
+              <Sparkles className="size-4" />
+            </button>
           </form>
           <button
             className="btn max-md:px-3! md:ml-auto"

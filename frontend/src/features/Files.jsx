@@ -66,6 +66,8 @@ const COLS =
 export function Explorer() {
   const [params] = useSearchParams(),
     search = params.get("q") || "",
+    // "Search by meaning" (RAG): the server ranks by content instead of the filename.
+    semantic = params.get("semantic") === "1",
     { search: query } = useLocation(),
     nav = useNavigate();
   const [category, setCategory] = useState(params.get("category") || ""),
@@ -73,14 +75,14 @@ export function Explorer() {
     [page, setPage] = useState(1),
     [picked, setPicked] = useState([]);
   const { data, error, reload } = useLoad(
-    `/assets?${new URLSearchParams({ search, category, sort, page })}`,
+    `/assets?${new URLSearchParams({ search, category, sort, page, ...(semantic && { semantic: "1" }) })}`,
   );
   useEffect(() => {
     addEventListener("cloudbox:usage", reload);
     return () => removeEventListener("cloudbox:usage", reload);
   }, [reload]);
   // a new filter or search always starts from the first page
-  useEffect(() => setPage(1), [search, category, sort]);
+  useEffect(() => setPage(1), [search, category, sort, semantic]);
   const items = data?.items || [],
     all = items.length > 0 && picked.length === items.length,
     pages = data?.pages || 1;
@@ -150,11 +152,23 @@ export function Explorer() {
       </div>
       {search && (
         <p className="text-sm text-slate-500">
-          Results for “{search}” ·{" "}
+          {semantic && data?.aiSearchAvailable !== false
+            ? "Searching by meaning for"
+            : "Results for"}{" "}
+          “{search}” ·{" "}
           <Link className="link" to="/files">
             Clear
           </Link>
         </p>
+      )}
+      {search && semantic && data?.aiSearchAvailable === false && (
+        <Note>
+          Search by meaning is off.{" "}
+          <Link className="link" to="/settings">
+            Turn it on in Settings → AI &amp; Privacy
+          </Link>{" "}
+          to look inside your files. Showing name matches for now.
+        </Note>
       )}
       {picked.length > 0 && (
         <div className="flex flex-wrap items-center gap-3 text-sm">
@@ -701,8 +715,13 @@ export function Details() {
     [msg, setMsg] = useState({}),
     [askDel, setAskDel] = useState(false),
     [imgQ, setImgQ] = useState(null);
-  const close = () =>
-    nav("/files" + (params.get("q") ? `?q=${params.get("q")}` : ""));
+  const close = () => {
+    const next = new URLSearchParams();
+    if (params.get("q")) next.set("q", params.get("q"));
+    if (params.get("semantic") === "1") next.set("semantic", "1");
+    const qs = next.toString();
+    nav("/files" + (qs ? `?${qs}` : ""));
+  };
   if (!a)
     return (
       <Modal onClose={close} label="File">

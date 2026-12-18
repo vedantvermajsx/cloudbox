@@ -22,6 +22,9 @@ export async function view(a, withUrls = true, withQualities = withUrls, stable 
     variant,
   } = a;
   const thumbMime = category === "video" ? "image/jpeg" : a.mimeType;
+  // Only the flag and the opt-in tags are public. nsfwScore, embedding and extracted text never leave
+  // the server.
+  const ai = a.ai && { flagged: !!a.ai.flagged, tags: a.ai.tags || [] };
 
   const children = withQualities && ['image', 'video'].includes(category) && !sourceId
     ? await assetRepository.findReadyVariants(a.ownerId, a.id)
@@ -59,6 +62,7 @@ export async function view(a, withUrls = true, withQualities = withUrls, stable 
     visibility,
     status,
     createdAt,
+    ...(ai && { ai }),
     ...(variant && { sourceId, variant }),
     ...(visibility === "public" &&
       a.publicId && { publicUrl: `${env.CLIENT_URL}/p/${a.publicId}` }),

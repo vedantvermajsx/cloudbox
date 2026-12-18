@@ -17,6 +17,8 @@ export function settingsView(settings) {
   return {
     image: Array.isArray(settings?.image) ? clean(settings.image, PRESETS.image) : [...DEFAULT_SELECTED.image],
     video: Array.isArray(settings?.video) ? clean(settings.video, PRESETS.video) : [...DEFAULT_SELECTED.video],
+    // Opt-in, off by default. Only true when the user explicitly enabled content analysis.
+    aiContentAccess: settings?.aiContentAccess === true,
   };
 }
 
@@ -26,5 +28,6 @@ export function sanitizeSettings(input = {}) {
   for (const category of Object.keys(PRESETS)) {
     if (Array.isArray(input[category])) out[category] = clean(input[category], PRESETS[category]);
   }
+  if (typeof input.aiContentAccess === 'boolean') out.aiContentAccess = input.aiContentAccess;
   return out;
 }

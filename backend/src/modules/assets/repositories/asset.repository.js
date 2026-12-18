@@ -3,6 +3,7 @@ import { newPublicId } from '../models/Asset.js';
 import { newObjectId } from '../../../shared/repository/helpers.js';
 import { findOwnedReady } from './asset/findOwnedReady.js';
 import { findReadyById } from './asset/findReadyById.js';
+import { findByIds } from './asset/findByIds.js';
 import { findPublicByPublicId } from './asset/findPublicByPublicId.js';
 import { findReadyVariants } from './asset/findReadyVariants.js';
 import { findMissingVariants } from './asset/findMissingVariants.js';
@@ -26,6 +27,7 @@ export const assetRepository = {
   newId: newObjectId,
   findOwnedReady,
   findReadyById,
+  findByIds,
   findPublicByPublicId,
   findReadyVariants,
   findMissingVariants,

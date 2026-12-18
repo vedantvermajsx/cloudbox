@@ -29,6 +29,10 @@ export async function complete(userId, id) {
       !matches(await storage.readHead(objectKey))
     )
       fail(415, "File content does not match its extension");
+    // SHA-256 of the stored bytes, streamed while reading the object. Stored for exact-duplicate
+    // detection (per owner, hashes only). Safety/content analysis is NOT triggered here: the detector_rag
+    // worker watches MongoDB for assets that still need it, so the API stays decoupled from the models.
+    const contentHash = await storage.hashObject(objectKey);
     const ext = extensionOf(r.name);
     asset = await assetRepository.create({
       _id: assetId,
@@ -40,6 +44,7 @@ export async function complete(userId, id) {
       extension: ext,
       size: r.size,
       checksum: meta.ETag,
+      contentHash,
     });
     await settle(r, true);
     if ((category === "image" || category === "video") && supports(category, ext)) {

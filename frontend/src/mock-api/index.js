@@ -75,11 +75,17 @@ async function handle(path, method, body) {
     return a ? view(a) : fail('This link is private, expired or revoked');
   }
   if (!id) {
-    const f = new URLSearchParams(q), s = f.get('sort');
+    const f = new URLSearchParams(q), s = f.get('sort'), term = (f.get('search') || '').toLowerCase();
+    // Meaning search needs the AI content setting on; otherwise we fall back to matching the filename.
+    const aiSearchAvailable = db.user.settings?.aiContentAccess === true;
+    const byMeaning = f.get('semantic') === '1' && aiSearchAvailable && !!term;
+    const match = a => !term ? true : byMeaning
+      ? a.originalName.toLowerCase().includes(term) || (a.ai?.tags || []).some(t => t.includes(term) || term.includes(t))
+      : a.originalName.toLowerCase().includes(term);
     const page = Math.max(1, +f.get('page') || 1), per = Math.min(20, Math.max(1, +f.get('limit') || 20));
-    const items = db.assets.filter(a => a.originalName.toLowerCase().includes((f.get('search') || '').toLowerCase()) && (!f.get('category') || a.category === f.get('category')))
+    const items = db.assets.filter(a => match(a) && (!f.get('category') || a.category === f.get('category')))
       .sort((a, b) => s === 'name' ? a.originalName.localeCompare(b.originalName) : s === 'size' ? b.size - a.size : b.createdAt.localeCompare(a.createdAt));
-    return { items: await Promise.all(items.slice((page - 1) * per, page * per).map(a => a.category === 'image' ? view(a) : a)), pages: Math.max(1, Math.ceil(items.length / per)) };
+    return { items: await Promise.all(items.slice((page - 1) * per, page * per).map(a => a.category === 'image' ? view(a) : a)), pages: Math.max(1, Math.ceil(items.length / per)), aiSearchAvailable };
   }
   const a = db.assets.find(x => x._id === id) || fail('File not found');
   if (sub === 'links') { const token = uid(), l = { _id: uid(), token, assetId: id, assetName: a.originalName, url: `${location.origin}/s/${token}`, expiresAt: body.expiresIn ? new Date(Date.now() + body.expiresIn * 1000).toISOString() : null }; db.links.push(l); return l; }
