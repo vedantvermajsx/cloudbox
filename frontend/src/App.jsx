@@ -31,8 +31,8 @@ import NotFound from "./features/NotFound";
 import { useTheme } from "./theme";
 import { Home } from "./features/Home";
 import { clearUploads, setOwner } from "./features/uploads";
-// heavier sections load on demand, with the loading page shown meanwhile
 import { CookieBanner } from "./features/Legal";
+
 const Privacy = lazy(() =>
   import("./features/Legal").then((m) => ({ default: m.Privacy })),
 );
@@ -163,7 +163,8 @@ function Layout() {
     const next = new URLSearchParams(search);
     if (semantic) next.delete("semantic");
     else next.set("semantic", "1");
-    nav(`/files?${next}`);
+    // stay on the current page; the mode only rides along in the URL
+    nav(`${pathname}?${next}`, { replace: true });
   };
   return (
     <div className="min-h-screen md:flex">
@@ -206,13 +207,17 @@ function Layout() {
           >
             <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-slate-400" />
             <input
-              key={`${q}${semantic ? "~" : ""}`}
+              key={q}
               name="q"
               type="search"
               defaultValue={q}
               className="field bg-slate-50/70! py-1.5! pr-9! pl-9! focus:!bg-white"
               aria-label="Search files"
-              placeholder={semantic ? "Describe what you’re looking for…" : "Search objects..."}
+              placeholder={
+                semantic
+                  ? "Describe what you’re looking for…"
+                  : "Search objects..."
+              }
             />
             <button
               type="button"

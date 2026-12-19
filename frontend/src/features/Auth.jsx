@@ -55,7 +55,7 @@ function Captcha({ resetKey, value, onToken }) {
   );
 }
 /** Five single-digit boxes that behave like one input (typing, backspace, paste). */
-function Otp({ value = "", onChange }) {
+function Otp({ value = "", onChange, verifying = false }) {
   const refs = useRef([]);
   const set = (i, ch) => {
     const d = value.padEnd(5, " ").split("");
@@ -76,7 +76,12 @@ function Otp({ value = "", onChange }) {
           autoComplete={i ? "off" : "one-time-code"}
           maxLength={1}
           aria-label={`Digit ${i + 1}`}
-          className="field !size-12 !p-0 text-center !text-xl font-semibold"
+          aria-busy={verifying}
+          className={`field !size-12 !p-0 text-center !text-xl font-semibold ${
+            verifying
+              ? "!border-emerald-500 !bg-emerald-50 !text-emerald-600"
+              : ""
+          }`}
           value={value[i] || ""}
           onChange={(e) => {
             const ch = e.target.value.replace(/\D/g, "").slice(-1);
@@ -163,6 +168,7 @@ export default function Auth({ mode }) {
     [captcha, setCaptcha] = useState(""),
     [msg, setMsg] = useState({ text: state?.notice }),
     [busy, setBusy] = useState(false),
+    [verifying, setVerifying] = useState(false),
     [tries, setTries] = useState(0),
     [left, setLeft] = useState(300);
   useEffect(() => {
@@ -190,6 +196,10 @@ export default function Auth({ mode }) {
   };
   const submit = (e) => {
     e?.preventDefault();
+    // The auto-submit fires the moment the 5th digit lands, so the boxes turn green while the code is
+    // checked — otherwise the only feedback is the button label changing.
+    const checksCode = fields.includes("otp");
+    if (checksCode) setVerifying(true);
     run(async () => {
       const body = { ...form, ...(needsCaptcha && { captcha }) };
       if (mode === "login") {
@@ -210,6 +220,8 @@ export default function Auth({ mode }) {
           }[mode],
         },
       });
+    }).finally(() => {
+      if (checksCode) setVerifying(false);
     });
   };
   const resend = () =>
@@ -276,7 +288,7 @@ export default function Auth({ mode }) {
         {fields.map((f) =>
           f === "otp" ? (
             <div key={f} className="space-y-3 py-1">
-              <Otp value={form.otp} onChange={code} />
+              <Otp value={form.otp} onChange={code} verifying={verifying} />
               <p className="text-center text-sm text-slate-500">
                 Code expires in {Math.floor(left / 60)}:
                 {String(left % 60).padStart(2, "0")}

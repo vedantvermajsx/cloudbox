@@ -1,0 +1,20 @@
+{
+  "name": "cloudbox-queryengine",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "CloudBox query engine: turns a text query into matching object ids by comparing a CLIP text embedding (text tower only) against the index the vision indexer writes to MongoDB.",
+  "engines": { "node": ">=20" },
+  "main": "src/query.js",
+  "scripts": {
+    "start": "node src/query.js",
+    "dev": "node --watch --env-file=.env src/query.js",
+    "fetch-model": "node scripts/fetch-model.mjs",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "@huggingface/transformers": "^3.0.0",
+    "mongoose": "^8.8.0",
+    "node-addon-api": "^1.1.0"
+  }
+}

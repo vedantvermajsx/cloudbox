@@ -40,6 +40,28 @@ function mergeNewFiles(d, add) {
   }
   return { ...d, items: [...lead, ...items] };
 }
+// Files announced by the uploader are remembered briefly. A reload that runs right after the upload may
+// not list them yet, and would wipe them from the screen, so they are added back until the server lists them.
+const announced = [],
+  KEEP_ANNOUNCED = 2 * 60_000;
+const remember = (list) => {
+  const now = Date.now();
+  while (announced.length && now - announced[0].at > KEEP_ANNOUNCED)
+    announced.shift();
+  (list || []).filter(Boolean).forEach((a) => announced.push({ a, at: now }));
+};
+addEventListener("cloudbox:new-assets", (e) => remember(e.detail)); // once, whichever page is open
+function withAnnounced(path, d) {
+  if (!/^\/assets\?/.test(path) || /search=[^&]/.test(path) || /category=|folder=/.test(path)) return d;
+  if (!d?.items) return d;
+  const now = Date.now(),
+    have = new Set(d.items.map((x) => x._id)),
+    missing = announced
+      .filter((x) => now - x.at < KEEP_ANNOUNCED && !have.has(x.a._id))
+      .map((x) => x.a)
+      .reverse(); // newest first
+  return missing.length ? { ...d, items: [...missing, ...d.items] } : d;
+}
 // Signed URLs change on every request. Keep an image's URL for a while so the browser does not download it again.
 function keepImageUrls(data) {
   data?.items?.forEach((a) => {
@@ -66,7 +88,7 @@ export function useLoad(path) {
     () =>
       api(path)
         .then((d) => {
-          const data = keepImageUrls(d);
+          const data = withAnnounced(path, keepImageUrls(d));
           if (keep) {
             cache.delete(path);
             cache.set(path, { data, at: Date.now() });

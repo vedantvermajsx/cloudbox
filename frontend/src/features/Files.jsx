@@ -67,7 +67,8 @@ export function Explorer() {
   const [params] = useSearchParams(),
     search = params.get("q") || "",
     // "Search by meaning" (RAG): the server ranks by content instead of the filename.
-    semantic = params.get("semantic") === "1",
+    // only matters with a search term, so flipping the toggle on an empty search must not refetch
+    semantic = params.get("semantic") === "1" && !!search,
     { search: query } = useLocation(),
     nav = useNavigate();
   const [category, setCategory] = useState(params.get("category") || ""),

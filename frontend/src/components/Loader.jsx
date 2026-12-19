@@ -10,11 +10,6 @@ export default function Loader({ label = "Loading your cloud…" }) {
       className="hero-glow grid min-h-screen place-items-center bg-mist px-6"
     >
       <div className="rise flex flex-col items-center text-center">
-        <div className="relative grid size-28 place-items-center">
-          <span className="relative grid size-20 place-items-center rounded-3xl bg-white shadow-xl ring-1 ring-slate-200/80">
-            <Cloud className="size-11 fill-brand text-brand" aria-hidden />
-          </span>
-        </div>
         <Logo className="mt-7 text-2xl!" />
         <p className="mt-2 text-sm text-slate-500">{label}</p>
         <div
