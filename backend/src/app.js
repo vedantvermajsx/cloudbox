@@ -23,7 +23,7 @@ startWorkers();
 
 if (env.TRUST_PROXY) app.set('trust proxy', env.TRUST_PROXY);
 
-app.use(helmet(), cors({ origin: env.CLIENT_URL, credentials: true }), requestLogger);
+app.use(helmet(), cors({ origin: env.CLIENT_URL, credentials: true, maxAge: 7200 }), requestLogger);
 app.use(
   apiLimit,
   express.json({ limit: '20kb' }),

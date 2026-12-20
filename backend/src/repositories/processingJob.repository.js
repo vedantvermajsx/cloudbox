@@ -2,6 +2,7 @@ import { closeActive } from './processingJob.repository/closeActive.js';
 import { countActive } from './processingJob.repository/countActive.js';
 import { create } from './processingJob.repository/create.js';
 import { deleteFinished } from './processingJob.repository/deleteFinished.js';
+import { deleteFinishedMany } from './processingJob.repository/deleteFinishedMany.js';
 import { findActive } from './processingJob.repository/findActive.js';
 import { findActiveOldest } from './processingJob.repository/findActiveOldest.js';
 import { findOwned } from './processingJob.repository/findOwned.js';
@@ -18,6 +19,7 @@ export const processingJobRepository = {
   listRecent,
   listActive,
   deleteFinished,
+  deleteFinishedMany,
   findActive,
   countActive,
   findActiveOldest,

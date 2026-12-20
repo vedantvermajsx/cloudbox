@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CloudBox query test</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #0e1116; color: #e6edf3;
+         font: 14px/1.55 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  main { max-width: 800px; margin: 0 auto; padding: 32px 20px 72px; }
+  h1 { font-size: 17px; margin: 0 0 2px; }
+  .sub { color: #8b949e; margin: 0 0 22px; }
+  fieldset { border: 1px solid #30363d; border-radius: 8px; padding: 8px 14px 14px; margin: 0 0 18px; }
+  legend { color: #8b949e; padding: 0 6px; }
+  label { display: block; color: #8b949e; margin: 10px 0 4px; }
+  input { width: 100%; padding: 8px 10px; background: #161b22; border: 1px solid #30363d;
+          border-radius: 6px; color: inherit; font: inherit; }
+  input:focus { outline: none; border-color: #1f6feb; }
+  .row { display: flex; gap: 12px; }
+  .row > * { flex: 1; }
+  .row > .narrow { flex: 0 0 110px; }
+  .actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 16px; }
+  button { padding: 9px 14px; border-radius: 6px; border: 1px solid #30363d; background: #21262d;
+           color: inherit; font: inherit; cursor: pointer; }
+  button.primary { background: #1f6feb; border-color: #1f6feb; }
+  button:hover { filter: brightness(1.15); }
+  #status { margin: 18px 0 8px; min-height: 20px; }
+  pre { white-space: pre-wrap; word-break: break-word; background: #161b22; border: 1px solid #30363d;
+        border-radius: 8px; padding: 14px; margin: 0; min-height: 90px; }
+  .ok { color: #3fb950; } .bad { color: #f85149; } .dim { color: #8b949e; }
+  .hint { color: #8b949e; font-size: 12px; margin: 6px 0 0; }
+</style>
+</head>
+<body>
+<main>
+  <h1>CloudBox query test</h1>
+  <p class="sub">Hits the query engine directly, so you can see exactly what a search returns.</p>
+
+  <fieldset>
+    <legend>engine</legend>
+    <label for="base">Base URL</label>
+    <input id="base" value="http://localhost:4100/api">
+    <label for="token">x-ai-token <span class="dim">(the engine's AI_QUERY_TOKEN)</span></label>
+    <input id="token" type="password" placeholder="paste AI_QUERY_TOKEN from queryengine/.env" autocomplete="off">
+    <p class="hint">Kept in this browser only (localStorage). Never sent anywhere but the engine above.</p>
+  </fieldset>
+
+  <fieldset>
+    <legend>query</legend>
+    <div class="row">
+      <div>
+        <label for="ownerId">ownerId</label>
+        <input id="ownerId" value="6b1fd004f8715350c3990930">
+      </div>
+      <div class="narrow">
+        <label for="limit">limit</label>
+        <input id="limit" type="number" min="1" value="60">
+      </div>
+    </div>
+    <label for="text">text</label>
+    <input id="text" placeholder="flower" autofocus>
+    <div class="actions">
+      <button class="primary" id="search">Search</button>
+      <button id="health">Health</button>
+      <button id="model">Model status</button>
+    </div>
+  </fieldset>
+
+  <div id="status" class="dim">idle</div>
+  <pre id="out">// results land here</pre>
+</main>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  const base = () => $('base').value.trim().replace(/\/+$/, '');
+  const token = () => $('token').value.trim();
+  const status = (text, cls = 'dim') => { $('status').className = cls; $('status').textContent = text; };
+  const out = (value) => { $('out').textContent = typeof value === 'string' ? value : JSON.stringify(value, null, 2); };
+
+  $('token').value = localStorage.getItem('aiToken') || '';
+  $('token').addEventListener('input', () => localStorage.setItem('aiToken', token()));
+  $('text').addEventListener('keydown', (e) => { if (e.key === 'Enter') search(); });
+
+  /** GET a helper endpoint and show its JSON. */
+  async function get(path) {
+    status('GET ' + base() + path + ' ...');
+    const t = performance.now();
+    try {
+      const res = await fetch(base() + path);
+      const ms = Math.round(performance.now() - t);
+      const data = await res.json().catch(() => null);
+      status(`${res.status} ${res.statusText} - ${ms}ms`, res.ok ? 'ok' : 'bad');
+      out(data ?? '(no JSON body)');
+    } catch (error) {
+      status('request failed: ' + error.message, 'bad');
+    }
+  }
+
+  /** POST the query and show the ids, plus how long the engine took. */
+  async function search() {
+    const body = {
+      ownerId: $('ownerId').value.trim(),
+      text: $('text').value.trim(),
+      limit: Number($('limit').value) || 60,
+    };
+    if (!body.text) return status('enter some text first', 'bad');
+    if (!token()) return status('paste the engine token first', 'bad');
+
+    status('POST ' + base() + '/query ...');
+    const t = performance.now();
+    try {
+      const res = await fetch(base() + '/query', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'x-ai-token': token() },
+        body: JSON.stringify(body),
+      });
+      const ms = Math.round(performance.now() - t);
+      const data = await res.json().catch(() => null);
+      if (!res.ok) {
+        status(`${res.status} ${res.statusText} - ${ms}ms  ${data && data.error ? data.error : ''}`, 'bad');
+        return out(data ?? '(no JSON body)');
+      }
+      const ids = Array.isArray(data && data.ids) ? data.ids : [];
+      status(`200 - ${ms}ms - ${ids.length} id${ids.length === 1 ? '' : 's'}`, ids.length ? 'ok' : 'dim');
+      out({ count: ids.length, ids });
+    } catch (error) {
+      status('request failed: ' + error.message, 'bad');
+    }
+  }
+
+  $('search').addEventListener('click', search);
+  $('health').addEventListener('click', () => get('/health'));
+  $('model').addEventListener('click', () => get('/model'));
+</script>
+</body>
+</html>

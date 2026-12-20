@@ -34,6 +34,7 @@ import { ago } from "../../utils";
 
 const POLL_MS = 3000;
 const COLLAPSE_MS = 240;
+const BULK_MAX = 100;
 const isActive = (j) => j.status === "queued" || j.status === "running";
 const isDeletable = (j) => j.status === "done" || j.status === "failed";
 const sizeLabel = (j) =>
@@ -240,13 +241,21 @@ export function Processes() {
   const removeJobs = (ids) => {
     setError("");
     run(ids.length === 1 ? ids[0] : "bulk", async () => {
-      const results = await Promise.allSettled(
-        ids.map((id) => api(`/processing/${id}`, { method: "DELETE" })),
-      );
-      const removed = new Set(
-        ids.filter((_, i) => results[i].status === "fulfilled"),
-      );
-      const firstErr = results.find((r) => r.status === "rejected");
+      const removed = new Set();
+      let firstErr = null;
+      let skipped = 0;
+      for (let i = 0; i < ids.length; i += BULK_MAX) {
+        try {
+          const res = await api("/processing/delete", {
+            method: "POST",
+            body: { ids: ids.slice(i, i + BULK_MAX) },
+          });
+          (res?.deleted || []).forEach((id) => removed.add(id));
+          skipped += res?.skipped?.length || 0;
+        } catch (e) {
+          firstErr ||= e;
+        }
+      }
       if (removed.size) {
         setRemoving((prev) => new Set([...prev, ...removed]));
         const timer = setTimeout(() => {
@@ -269,9 +278,8 @@ export function Processes() {
       } else {
         setPicked((prev) => prev.filter((id) => !removed.has(id)));
       }
-      if (firstErr) {
-        setError(firstErr.reason?.message || "Some jobs could not be deleted");
-      }
+      if (firstErr) setError(firstErr.message);
+      else if (skipped) setError("Some jobs could not be deleted");
     });
   };
 
