@@ -1,164 +1,12 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { Lock, Mail, ShieldCheck } from "lucide-react";
-import "altcha";
-import { api, MOCK } from "../services";
+import { api } from "../services";
 import { useAuth } from "../context/AuthContext";
-import { Field, Note, Logo, Spinner } from "../components/ui";
-const CHALLENGE_URL = `${import.meta.env.VITE_API_URL}/auth/challenge`;
-/**
- * Self-hosted proof-of-work widget: it fetches a challenge from our own API,
- * solves it in the browser, and hands the answer to the form. Nothing is loaded
- * from a third-party domain, so there is no external round-trip to wait on.
- */
-function Captcha({ resetKey, value, onToken }) {
-  const ref = useRef(),
-    onTokenRef = useRef(onToken);
-  useEffect(() => {
-    onTokenRef.current = onToken;
-  }, [onToken]);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const onVerified = (e) => onTokenRef.current(e.detail.payload);
-    const onState = (e) => {
-      if (e.detail.state !== "verified") onTokenRef.current("");
-    };
-    el.addEventListener("verified", onVerified);
-    el.addEventListener("statechange", onState);
-    return () => {
-      el.removeEventListener("verified", onVerified);
-      el.removeEventListener("statechange", onState);
-    };
-  }, []);
-  // a new answer is needed after every failed attempt
-  useEffect(() => {
-    if (resetKey > 0) ref.current?.reset();
-  }, [resetKey]);
-  if (MOCK)
-    return (
-      <label className="flex cursor-pointer items-center gap-3 rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-sm">
-        <input
-          type="checkbox"
-          className="size-5 accent-brand"
-          checked={Boolean(value)}
-          onChange={(e) => onToken(e.target.checked ? "demo" : "")}
-        />
-        I’m not a robot
-        <ShieldCheck className="ml-auto size-6 text-slate-400" aria-hidden />
-      </label>
-    );
-  return (
-    <div className="min-h-[78px]">
-      <altcha-widget ref={ref} challenge={CHALLENGE_URL} name="altcha" />
-    </div>
-  );
-}
-/** Five single-digit boxes that behave like one input (typing, backspace, paste). */
-function Otp({ value = "", onChange, verifying = false }) {
-  const refs = useRef([]);
-  const set = (i, ch) => {
-    const d = value.padEnd(5, " ").split("");
-    d[i] = ch || " ";
-    onChange(d.join("").replace(/ +$/, "").replace(/ /g, ""));
-  };
-  return (
-    <div
-      className="flex justify-center gap-2.5"
-      role="group"
-      aria-label="5-digit code"
-    >
-      {[0, 1, 2, 3, 4].map((i) => (
-        <input
-          key={i}
-          ref={(el) => (refs.current[i] = el)}
-          inputMode="numeric"
-          autoComplete={i ? "off" : "one-time-code"}
-          maxLength={1}
-          aria-label={`Digit ${i + 1}`}
-          aria-busy={verifying}
-          className={`field !size-12 !p-0 text-center !text-xl font-semibold ${
-            verifying
-              ? "!border-emerald-500 !bg-emerald-50 !text-emerald-600"
-              : ""
-          }`}
-          value={value[i] || ""}
-          onChange={(e) => {
-            const ch = e.target.value.replace(/\D/g, "").slice(-1);
-            set(i, ch);
-            if (ch) refs.current[i + 1]?.focus();
-          }}
-          onKeyDown={(e) => {
-            if (e.key === "Backspace" && !value[i])
-              refs.current[i - 1]?.focus();
-          }}
-          onPaste={(e) => {
-            const t = e.clipboardData
-              .getData("text")
-              .replace(/\D/g, "")
-              .slice(0, 5);
-            if (t) {
-              e.preventDefault();
-              onChange(t);
-              refs.current[Math.min(t.length, 4)]?.focus();
-            }
-          }}
-        />
-      ))}
-    </div>
-  );
-}
-const SCREENS = {
-  login: {
-    title: "Welcome back",
-    sub: "Login to your CloudBox account",
-    fields: ["email", "password"],
-    action: "Login",
-  },
-  register: {
-    title: "Create your account",
-    fields: ["name", "email", "password"],
-    action: "Create account",
-  },
-  verify: {
-    title: "Verify your email",
-    icon: Mail,
-    fields: ["otp"],
-    action: "Verify email",
-  },
-  forgot: {
-    title: "Reset your password",
-    icon: Lock,
-    sub: "Enter your email address and we’ll send you a code to reset your password.",
-    fields: ["email"],
-    action: "Send code",
-  },
-  reset: {
-    title: "Choose a new password",
-    icon: Lock,
-    sub: "Enter the code we emailed you and pick a new password.",
-    fields: ["email", "otp", "password", "confirm"],
-    action: "Reset password",
-  },
-};
-const PATHS = {
-  register: "/auth/register",
-  verify: "/auth/verify-otp",
-  forgot: "/auth/forgot-password",
-  reset: "/auth/reset-password",
-};
-const LABELS = {
-  name: "Full name",
-  email: "Email address",
-  password: "Password",
-  confirm: "Confirm new password",
-};
-const HOLD = {
-  name: "John Doe",
-  email: "you@example.com",
-  password: "Create a strong password",
-  confirm: "Type it again",
-};
+import { Field, Logo, Note, Spinner } from "../components/ui";
+import { Captcha } from "./auth/Captcha";
+import { HOLD, LABELS, PATHS, SCREENS } from "./auth/config";
+import { Otp } from "./auth/Otp";
+
 export default function Auth({ mode }) {
   const { title, sub, icon: Icon, fields, action } = SCREENS[mode],
     nav = useNavigate(),
@@ -196,8 +44,6 @@ export default function Auth({ mode }) {
   };
   const submit = (e) => {
     e?.preventDefault();
-    // The auto-submit fires the moment the 5th digit lands, so the boxes turn green while the code is
-    // checked — otherwise the only feedback is the button label changing.
     const checksCode = fields.includes("otp");
     if (checksCode) setVerifying(true);
     run(async () => {
@@ -264,7 +110,7 @@ export default function Auth({ mode }) {
           )}
         </p>
         <div className="text-center">
-          <h1 className="text-xl font-bold">{title}</h1>
+          <h1 className="text-xl font-semibold">{title}</h1>
           {mode === "verify" ? (
             <p className="mt-2 text-sm text-slate-500">
               We’ve sent a 5-digit code to
@@ -292,11 +138,6 @@ export default function Auth({ mode }) {
               <p className="text-center text-sm text-slate-500">
                 Code expires in {Math.floor(left / 60)}:
                 {String(left % 60).padStart(2, "0")}
-                {MOCK && (
-                  <span className="block text-xs">
-                    Demo: any 5 digits work.
-                  </span>
-                )}
               </p>
             </div>
           ) : mode === "verify" ? null : (

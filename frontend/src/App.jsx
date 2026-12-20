@@ -10,6 +10,7 @@ import {
 } from "react-router-dom";
 import {
   Bell,
+  Cpu,
   Folder,
   HardDrive,
   House,
@@ -29,6 +30,7 @@ import Landing from "./features/Landing";
 import Auth from "./features/Auth";
 import NotFound from "./features/NotFound";
 import { useTheme } from "./theme";
+import { Switch } from "./components/ui";
 import { Home } from "./features/Home";
 import { clearUploads, setOwner } from "./features/uploads";
 import { CookieBanner } from "./features/Legal";
@@ -56,7 +58,7 @@ class ErrorBoundary extends Component {
     return (
       <main className="grid min-h-screen place-items-center p-6">
         <div className="card max-w-md space-y-4 p-6! text-center">
-          <p className="font-mono text-2xl font-bold text-red-600">500</p>
+          <p className="font-mono text-2xl font-semibold text-red-600">500</p>
           <h1 className="text-lg font-semibold">Something went wrong</h1>
           <p className="text-sm text-slate-600">
             An unexpected error occurred in the console. Reload the page to try
@@ -89,6 +91,9 @@ const Upload = lazy(() =>
 const Sharing = lazy(() =>
   import("./features/Pages").then((m) => ({ default: m.Sharing })),
 );
+const Processes = lazy(() =>
+  import("./features/Pages").then((m) => ({ default: m.Processes })),
+);
 const Settings = lazy(() =>
   import("./features/Pages").then((m) => ({ default: m.Settings })),
 );
@@ -97,6 +102,7 @@ import { size } from "./utils";
 const NAV = [
   ["/home", "Home", House],
   ["/files", "Files", Folder],
+  ["/processes", "Processes", Cpu],
   ["/sharing", "Shared", Share2],
   ["/storage", "Storage", HardDrive],
   ["/settings", "Settings", Cog],
@@ -133,19 +139,13 @@ function Used() {
 function ThemeToggle() {
   const { dark, toggle } = useTheme();
   return (
-    <button
-      type="button"
-      className="icon-btn"
-      onClick={toggle}
-      aria-label={dark ? "Switch to light theme" : "Switch to dark theme"}
-      title={dark ? "Light theme" : "Dark theme"}
+    <Switch
+      checked={dark}
+      onChange={toggle}
+      label={dark ? "Switch to light theme" : "Switch to dark theme"}
     >
-      {dark ? (
-        <Sun className="size-[18px]" />
-      ) : (
-        <Moon className="size-[18px]" />
-      )}
-    </button>
+      {dark ? <Moon className="size-3" /> : <Sun className="size-3" />}
+    </Switch>
   );
 }
 function Layout() {
@@ -189,7 +189,7 @@ function Layout() {
         <Used />
       </aside>
       <div className="min-w-0 flex-1 pb-20 md:pb-0">
-        <header className="sticky top-0 z-20 flex flex-wrap items-center gap-2 border-b border-slate-200 bg-white/95 px-4 py-2.5 backdrop-blur md:px-6">
+        <header className="sticky top-0 z-20 flex flex-wrap items-center gap-2 border-b border-slate-200 bg-white/95 px-4 py-2.5 md:px-6">
           <span className="mr-auto md:hidden">
             <Logo className="text-base!" />
           </span>
@@ -260,7 +260,10 @@ function Layout() {
           >
             <p className="px-3 py-2 text-slate-500">You’re all caught up.</p>
           </Menu>
-          <Menu label="Account" trigger={<Avatar name={user.name} />}>
+          <Menu
+            label="Account"
+            trigger={<Avatar name={user.name} src={user.avatarUrl} />}
+          >
             <p className="truncate px-3 py-2 font-mono text-xs text-slate-500">
               {user.email}
             </p>
@@ -282,7 +285,7 @@ function Layout() {
       </div>
       <nav
         aria-label="Main"
-        className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-slate-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
+        className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-6 border-t border-slate-200 bg-white/95 pb-[env(safe-area-inset-bottom)] md:hidden"
       >
         {NAV.map(([to, label, Icon]) => (
           <NavLink
@@ -335,6 +338,7 @@ export default function App() {
               <Route path=":id/*" element={<Details />} />
             </Route>
             <Route path="/upload" element={<Upload />} />
+            <Route path="/processes" element={<Processes />} />
             <Route path="/sharing" element={<Sharing />} />
             <Route path="/storage" element={<Storage />} />
             <Route path="/settings" element={<Settings />} />

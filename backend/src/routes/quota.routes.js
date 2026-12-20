@@ -1,3 +1,8 @@
 import { Router } from 'express';
-import { usageSummary } from '../services/quota.service.js';
-export default Router().get('/', async (req, res) => res.json(await usageSummary(req.userId)));
+import { getUsage } from '../controllers/quota.controller.js';
+
+const router = Router();
+
+router.get('/', getUsage);
+
+export default router;

@@ -39,6 +39,10 @@ const clip = () => {
   // A failed load must not be cached: otherwise every later call re-throws the same error until restart.
   towers ??= loadClip().catch((error) => {
     towers = undefined;
+    // The weights are missing or unreachable — an environment problem, not a bad file. Callers must let
+    // the job retry instead of treating it as "this asset cannot be read", which would drop it from the
+    // index for good.
+    error.retryable = true;
     throw error;
   });
   return towers;

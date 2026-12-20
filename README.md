@@ -33,7 +33,8 @@ The index the engine reads is written by `vision`:
 ```
 vision   sweeps MongoDB for assets with no `ai` data
    -> downloads the file from Filebase
-   -> CLIP image embedding + tags (+ document text for pdf/docx, optional NSFW score)
+   -> CLIP image embedding + tags (documents: extracted text; zip: the text of its text-like entries;
+      optional NSFW score)
    -> writes the `ai_index` collection
 ```
 

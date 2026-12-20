@@ -1,12 +1,12 @@
-import { mkdir, unlink } from 'node:fs/promises';
-import { join } from 'node:path';
-import { randomUUID } from 'node:crypto';
-import { pipeline } from '@huggingface/transformers';
-import { config } from '../config/env.js';
-import { UNSAFE } from '../constants/safetyLabels.js';
-import { assetRepository } from '../repositories/asset.repository.js';
-import { frameKeyOf } from '../utils/assetFrame.js';
-import { downloadObjectToFile } from './storage.service.js';
+import { mkdir, unlink } from "node:fs/promises";
+import { join } from "node:path";
+import { randomUUID } from "node:crypto";
+import { pipeline } from "@huggingface/transformers";
+import { config } from "../config/env.js";
+import { UNSAFE } from "../constants/safetyLabels.js";
+import { assetRepository } from "../repositories/asset.repository.js";
+import { frameKeyOf } from "../utils/assetFrame.js";
+import { downloadObjectToFile } from "./storage.service.js";
 
 let classifier;
 
@@ -17,10 +17,14 @@ let classifier;
 export function loadNsfw() {
   if (!classifier) {
     console.log(`[safety] loading NSFW model ${config.nsfw.model}`);
-    classifier = pipeline('image-classification', config.nsfw.model, { dtype: 'q8' });
-    classifier.then(() => console.log('[safety] NSFW model loaded')).catch((error) =>
-      console.error(`[safety] NSFW model load failed: ${error.message}`),
-    );
+    classifier = pipeline("image-classification", config.nsfw.model, {
+      dtype: "q8",
+    });
+    classifier
+      .then(() => console.log("[safety] NSFW model loaded"))
+      .catch((error) =>
+        console.error(`[safety] NSFW model load failed: ${error.message}`),
+      );
   }
   return classifier;
 }
@@ -33,7 +37,9 @@ export async function scanImage(path) {
   const pipe = await loadNsfw();
   const results = await pipe(path, { top_k: null });
   const unsafe = results.filter((r) => UNSAFE.test(r.label));
-  const nsfwScore = unsafe.length ? unsafe.reduce((sum, r) => sum + r.score, 0) : 0;
+  const nsfwScore = unsafe.length
+    ? unsafe.reduce((sum, r) => sum + r.score, 0)
+    : 0;
   return { nsfwScore, flagged: nsfwScore >= config.nsfw.threshold };
 }
 
@@ -46,7 +52,7 @@ export async function scanImage(path) {
  */
 export async function runSafetyScan(assetId) {
   const a = await assetRepository.findReadyById(assetId);
-  if (!a || !['image', 'video'].includes(a.category)) return;
+  if (!a || !["image", "video"].includes(a.category)) return;
   if (a.ai?.analyzedAt) return;
   const key = frameKeyOf(a);
   if (!key) return; // nothing to scan yet
@@ -58,8 +64,13 @@ export async function runSafetyScan(assetId) {
     await downloadObjectToFile(key, path);
     const { nsfwScore, flagged } = await scanImage(path);
     const dismissed = !!a.ai?.flagDismissedAt;
-    await assetRepository.setSafetyScan(assetId, { nsfwScore, flagged: dismissed ? false : flagged });
-    console.log(`[safety] ${assetId} scanned score=${nsfwScore.toFixed(3)} flagged=${flagged} in ${Date.now() - t}ms`);
+    await assetRepository.setSafetyScan(assetId, {
+      nsfwScore,
+      flagged: dismissed ? false : flagged,
+    });
+    console.log(
+      `[safety] ${assetId} scanned score=${nsfwScore.toFixed(3)} flagged=${flagged} in ${Date.now() - t}ms`,
+    );
   } finally {
     await unlink(path).catch(() => {});
   }

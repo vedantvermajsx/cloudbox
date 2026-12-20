@@ -37,10 +37,25 @@ async function handleRequest(req, res) {
 
 /** Starts the status server. Resolves once it is listening. */
 export function startStatusServer() {
+  const { host, port, basePath } = config.server;
   server = createServer(handleRequest);
-  return new Promise((resolve) => {
-    server.listen(config.server.port, config.server.host, () => {
-      console.log(`[worker] status server listening on http://${config.server.host}:${config.server.port}${config.server.basePath}`);
+  return new Promise((resolve, reject) => {
+    // A port clash (EADDRINUSE) is the common local failure: both AI services default to the same port.
+    // Without this the process dies on an unhandled 'error' event with a raw stack trace.
+    const onListenError = (error) => {
+      server = null;
+      reject(
+        new Error(
+          `status server could not listen on ${host}:${port} (${error.code || error.message}) — ` +
+            'is another service already using that port?',
+        ),
+      );
+    };
+    server.once('error', onListenError);
+    server.listen(port, host, () => {
+      server.off('error', onListenError);
+      server.on('error', (error) => console.error(`[worker] status server error: ${error.message}`));
+      console.log(`[worker] status server listening on http://${host}:${port}${basePath}`);
       resolve();
     });
   });

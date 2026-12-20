@@ -1,4 +1,4 @@
-@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap");
 @import "tailwindcss";
 @custom-variant dark (&:where(.dark, .dark *));
 
@@ -7,6 +7,12 @@
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
   --color-brand: #2563eb;
   --color-brand-dark: #1d4ed8;
+  --color-on-brand: #ffffff;
+  --ease-snap: cubic-bezier(0.2, 0, 0, 1);
+  --dur-press: 100ms;
+  --dur-hover: 140ms;
+  --dur-enter: 200ms;
+  --dur-glide: 240ms;
   --color-ink: #1c2128;
   --color-mist: #eef1f5;
   --color-white: #f8f9fb;
@@ -22,6 +28,7 @@
 
 html {
   scroll-behavior: smooth;
+  scrollbar-gutter: stable;
 }
 
 body {
@@ -47,7 +54,7 @@ body {
 
 .btn {
   @apply inline-flex items-center justify-center gap-2 rounded-lg bg-brand px-4 py-2 text-center text-sm font-medium transition-colors duration-150 hover:bg-brand-dark disabled:opacity-50;
-  color: #fff;
+  color: var(--color-on-brand);
 }
 
 .btn2 {
@@ -109,17 +116,12 @@ button:disabled {
 }
 
 .console-label {
-  @apply text-[11px] font-medium uppercase tracking-wider text-slate-500;
+  @apply text-xs font-medium text-slate-500;
 }
 
+/* flat page background: no colour wells */
 .hero-glow {
-  background:
-    radial-gradient(60% 60% at 70% 30%,
-      rgba(11, 99, 246, 0.16),
-      transparent 70%),
-    radial-gradient(40% 40% at 10% 90%,
-      rgba(139, 92, 246, 0.1),
-      transparent 70%);
+  background: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -211,7 +213,8 @@ button:disabled {
 /* ---------- dark theme: neutral zinc console tokens ---------- */
 html.dark {
   --color-brand: #3b82f6;
-  --color-brand-dark: #2563eb;
+  --color-brand-dark: #60a5fa;
+  --color-on-brand: #000000;
   --color-ink: #fafafa;
   --color-mist: #09090b;
   --color-white: #111113;
@@ -260,11 +263,6 @@ html.dark .card-hover:hover {
   border-color: #3f3f46;
 }
 
-html.dark .hero-glow {
-  background: radial-gradient(60% 60% at 70% 30%,
-      rgba(59, 130, 246, 0.12),
-      transparent 70%);
-}
 
 html.dark .menu {
   box-shadow: 0 12px 28px -8px rgba(0, 0, 0, 0.7);
@@ -293,7 +291,7 @@ body {
   }
 
   50% {
-    transform: translateY(-8px);
+    transform: translateY(-4px);
   }
 }
 
@@ -310,7 +308,7 @@ body {
 @keyframes rise {
   from {
     opacity: 0;
-    transform: translateY(12px);
+    transform: translateY(6px);
   }
 
   to {
@@ -336,7 +334,7 @@ body {
 }
 
 .rise {
-  animation: rise 0.5s ease-out both;
+  animation: rise var(--dur-enter) var(--ease-snap) both;
 }
 
 .bar-slide {
@@ -355,4 +353,97 @@ body {
   .rise {
     animation: none !important;
   }
+}
+/* ================= Interaction layer =================
+   One timing scale: press 100ms, hover 140ms, enter 200ms, glide 240ms.
+   One easing curve: fast out, soft landing. */
+.btn, .btn2, .btn-danger, .btn-solid-danger, .icon-btn {
+  transition-property: color, background-color, border-color, transform;
+  transition-duration: var(--dur-hover);
+  transition-timing-function: var(--ease-snap);
+}
+.btn:active:not(:disabled), .btn2:active:not(:disabled),
+.btn-danger:active:not(:disabled), .btn-solid-danger:active:not(:disabled) {
+  transform: scale(0.98);
+  transition-duration: var(--dur-press);
+}
+/* secondary action: quiet until needed */
+.btn2 { color: var(--color-slate-600); }
+.btn2:hover { color: var(--color-ink); }
+
+/* Origin-aware menu: grows from the trigger it belongs to */
+.menu { animation: menu-in var(--dur-enter) var(--ease-snap) both; }
+.menu hr { margin: 4px 0; border: 0; border-top: 1px solid var(--color-slate-200); }
+@keyframes menu-in { from { opacity: 0; transform: scale(0.96); } to { opacity: 1; transform: none; } }
+
+/* Toggle squash: the thumb stretches while pressed, then settles */
+.switch {
+  position: relative; flex: none; width: 44px; height: 26px; border-radius: 9999px;
+  background: var(--color-slate-300);
+  transition: background-color var(--dur-hover) var(--ease-snap);
+}
+.switch[aria-checked="true"] { background: var(--color-brand); }
+.switch-thumb {
+  position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 9999px;
+  display: grid; place-items: center; background: #fff; color: #313844;
+  transition: left var(--dur-glide) var(--ease-snap), width var(--dur-press) var(--ease-snap);
+}
+.switch[aria-checked="true"] .switch-thumb { left: calc(100% - 23px); }
+.switch:active .switch-thumb { width: 26px; }
+.switch[aria-checked="true"]:active .switch-thumb { left: calc(100% - 29px); }
+
+/* Hold to confirm: fills while held, drains fast on release */
+.hold { position: relative; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; }
+.hold-fill {
+  position: absolute; inset: 0; background: rgba(0, 0, 0, 0.3);
+  transform: scaleX(var(--p, 0)); transform-origin: left;
+  transition: transform var(--dur-hover) var(--ease-snap);
+}
+.hold.holding .hold-fill { transition: none; }
+
+/* Tap pill glide: one indicator slides between options */
+.pills { position: relative; display: inline-flex; max-width: 100%; gap: 2px; padding: 3px; overflow-x: auto; border-radius: 9999px; background: var(--color-slate-100); }
+.pill { position: relative; z-index: 1; flex: none; border-radius: 9999px; padding: 6px 14px; font-size: 14px; font-weight: 500; color: var(--color-slate-500); transition: color var(--dur-hover) var(--ease-snap); }
+.pill:hover { color: var(--color-ink); }
+.pill[aria-selected="true"] { color: var(--color-ink); }
+.pill-glide {
+  position: absolute; top: 3px; bottom: 3px; left: 0; border-radius: 9999px;
+  background: var(--color-white); box-shadow: 0 0 0 1px var(--color-slate-200);
+  transition: transform var(--dur-glide) var(--ease-snap), width var(--dur-glide) var(--ease-snap);
+}
+
+/* Skeleton handoff: real rows fade in where the placeholders were */
+.handoff-in { animation: handoff var(--dur-enter) var(--ease-snap) both; }
+@keyframes handoff { from { opacity: 0; } to { opacity: 1; } }
+
+/* Row delete collapse: smooth height + opacity exit */
+.row-collapse {
+  display: grid;
+  grid-template-rows: 1fr;
+  transition:
+    grid-template-rows var(--dur-glide) var(--ease-snap),
+    opacity var(--dur-enter) var(--ease-snap);
+}
+.row-collapse > * { min-height: 0; overflow: hidden; }
+.row-collapse.is-removing {
+  grid-template-rows: 0fr;
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Liquid progress wave */
+@keyframes liquid-wave {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+.liquid-wave {
+  animation: liquid-wave 2.4s linear infinite;
+}
+.liquid-level {
+  transition: transform 400ms var(--ease-snap);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .menu, .handoff-in, .liquid-wave { animation: none !important; }
+  .switch-thumb, .pill-glide, .hold-fill, .row-collapse, .liquid-level { transition-duration: 0.01ms !important; }
 }

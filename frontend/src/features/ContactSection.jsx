@@ -29,7 +29,7 @@ export default function ContactSection() {
       <div className="mx-auto grid max-w-6xl gap-8 px-4 py-16 md:grid-cols-[1fr_1.1fr] md:px-6">
         <div className="space-y-3">
           <p className="console-label">Contact</p>
-          <h2 className="text-2xl font-bold tracking-tight">Contact me</h2>
+          <h2 className="text-2xl font-semibold tracking-tight">Contact me</h2>
           <p className="max-w-md text-sm leading-relaxed text-slate-600">
             Have a question, feedback, or need help with your CloudBox storage?
             Send a message directly using this form (up to 3 messages per day).

@@ -44,7 +44,7 @@ export function Home() {
       <div className="mt-4 grid items-center gap-6 md:grid-cols-[1fr_16rem]">
         <div className="min-w-0">
           <div className="flex items-baseline gap-2">
-            <p className="font-mono text-4xl font-bold tracking-tight tabular-nums md:text-5xl">{loading ? '–– MB' : <Count to={u.storedBytes} fmt={v => size(Math.round(v))} />}</p>
+            <p className="font-mono text-4xl font-semibold tracking-tight tabular-nums md:text-5xl">{loading ? '–– MB' : <Count to={u.storedBytes} fmt={v => size(Math.round(v))} />}</p>
             <span className="text-sm text-slate-500">used</span>
           </div>
           <div className="mt-4 flex h-2.5 gap-0.5 overflow-hidden rounded bg-slate-100" role="img" aria-label="Storage used by file type">

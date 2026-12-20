@@ -1,0 +1,10 @@
+export { checkOrigin } from './auth.controller/checkOrigin.js';
+export { getChallenge } from './auth.controller/getChallenge.js';
+export { register } from './auth.controller/register.js';
+export { verifyOtp } from './auth.controller/verifyOtp.js';
+export { resendOtp } from './auth.controller/resendOtp.js';
+export { login } from './auth.controller/login.js';
+export { refresh } from './auth.controller/refresh.js';
+export { logout } from './auth.controller/logout.js';
+export { forgotPassword } from './auth.controller/forgotPassword.js';
+export { resetPassword } from './auth.controller/resetPassword.js';

@@ -66,6 +66,10 @@ export const config = {
     maxPdfPages: num(e.AI_MAX_PDF_PAGES, 50),
     maxPixels: num(e.AI_MAX_PIXELS, 100_000_000),
     maxExpandedBytes: num(e.AI_MAX_EXPANDED_BYTES, 200 * 1024 * 1024),
+    // A ZIP is read one entry at a time: the whole archive is refused when its declared expansion is past
+    // maxExpandedBytes, and any single text entry larger than this is skipped rather than inflated. Both
+    // bounds are what keep a "zip bomb" out of memory.
+    maxZipEntryBytes: num(e.AI_MAX_ZIP_ENTRY_BYTES, 1024 * 1024),
   },
   // Near-duplicate detection (embedding cosine) is only offered when content analysis is on.
   duplicates: { nearSimilarity: num(e.AI_NEAR_DUPLICATE_SIMILARITY, 0.95) },
@@ -73,8 +77,9 @@ export const config = {
   queue: { concurrency: num(e.AI_QUEUE_CONCURRENCY, 1) },
   // The worker re-scans MongoDB for work instead of being called by the API (decoupled processes).
   reconcile: {
-    // A sweep that found nothing goes quiet for this long before it looks again.
-    idleMs: num(e.AI_RECONCILE_IDLE_MS, 10 * 60_000),
+    // A sweep that found nothing goes quiet for this long before it looks again. AI_RECONCILE_INTERVAL_MS
+    // is accepted as an alias (older .env files use it) for the same idle cooldown.
+    idleMs: num(e.AI_RECONCILE_IDLE_MS || e.AI_RECONCILE_INTERVAL_MS, 10 * 60_000),
     // A sweep that queued work waits for the queue to drain, then pauses this long before looking again.
     activeMs: num(e.AI_RECONCILE_ACTIVE_MS, 2_000),
     batchSize: num(e.AI_RECONCILE_BATCH, 25),

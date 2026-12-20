@@ -7,7 +7,7 @@ export default function Hero() {
     <section className="mx-auto grid max-w-6xl items-center gap-8 px-4 py-14 md:grid-cols-[1.1fr_1fr] md:px-6 md:py-20">
       <div className="space-y-6">
         <span className="badge font-mono">Private Object Storage</span>
-        <h1 className="text-4xl leading-[1.1] font-bold tracking-tight md:text-5xl">
+        <h1 className="text-4xl leading-[1.1] font-semibold tracking-tight md:text-5xl">
           Your files, organized in a quiet cloud console.
         </h1>
         <p className="max-w-lg text-base leading-relaxed text-slate-600">

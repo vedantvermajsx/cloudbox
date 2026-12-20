@@ -16,14 +16,22 @@ async function handleRequest(req, res) {
   res.on('close', () => {
     if (!res.writableFinished) console.warn(`[http] ${req.method} ${path} aborted after ${Date.now() - started}ms`);
   });
+  // Allow browser-based tools (local test pages, the web app) to call this API from another origin.
+  // The endpoint is guarded by the token, so a permissive origin policy exposes nothing extra.
+  res.setHeader('access-control-allow-origin', '*');
+  res.setHeader('access-control-allow-methods', 'GET, POST, OPTIONS');
+  res.setHeader('access-control-allow-headers', 'content-type, x-ai-token');
   try {
+    if (req.method === 'OPTIONS') {
+      res.writeHead(204);
+      return res.end();
+    }
     if (req.method === 'GET' && path === '/') return send(res, 200, { ok: true });
     if (req.method === 'GET' && path === `${base}/health`) return send(res, 200, { ok: true, db: dbReady() });
     if (req.method === 'GET' && path === `${base}/model`) return send(res, 200, await modelDownload());
     if (!(req.method === 'POST' && path === `${base}/query`)) return send(res, 404, { error: 'not found' });
 
     if (!hasAiToken(req.headers['x-ai-token'])) {
-       console.log("no token");
       console.warn('[query] refused: missing or invalid x-ai-token');
       return send(res, 401, { error: 'unauthorized' });
     }
@@ -52,10 +60,25 @@ export function startQueryServer() {
   if (!config.server.token) {
     console.error('[query] AI_QUERY_TOKEN is not set: every /query request will be refused. Set the same value on the API.');
   }
+  const { host, port } = config.server;
   server = createServer(handleRequest);
-  return new Promise((resolve) => {
-    server.listen(config.server.port, config.server.host, () => {
-      console.log(`[query] listening on http://${config.server.host}:${config.server.port}${base}/query`);
+  return new Promise((resolve, reject) => {
+    // A port clash (EADDRINUSE) is the common local failure: both AI services default to the same port.
+    // Without this the process dies on an unhandled 'error' event with a raw stack trace.
+    const onListenError = (error) => {
+      server = null;
+      reject(
+        new Error(
+          `query server could not listen on ${host}:${port} (${error.code || error.message}) — ` +
+            'is another service already using that port?',
+        ),
+      );
+    };
+    server.once('error', onListenError);
+    server.listen(port, host, () => {
+      server.off('error', onListenError);
+      server.on('error', (error) => console.error(`[query] server error: ${error.message}`));
+      console.log(`[query] listening on http://${host}:${port}${base}/query`);
       resolve();
     });
   });

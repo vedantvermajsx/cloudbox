@@ -36,9 +36,9 @@ export const assetRepository = {
       ownerId: { $in: ownerIds },
       status: 'ready',
       sourceId: { $exists: false },
-      category: { $in: ['image', 'video', 'document'] },
+      category: { $in: ['image', 'video', 'document', 'archive'] },
       'ai.isProcessed': { $ne: true },
-      $or: [{ category: 'image' }, { category: 'document' }, { 'variants.thumb': { $type: 'string' } }],
+      $or: [{ category: 'image' }, { category: 'document' }, { category: 'archive' }, { 'variants.thumb': { $type: 'string' } }],
     })
       .sort({ createdAt: 1 })
       .limit(limit)
@@ -47,17 +47,9 @@ export const assetRepository = {
   },
 
   /**
-   * Records the human-facing result on the asset: the tags shown to the owner, and the processed flag
-   * that stops the sweep re-processing it. The embedding and extracted text are NOT stored here — they
-   * live only in `ai_index`, which is the store queries actually rank against.
-   */
-  setAnalysis(assetId, tags) {
-    return Asset.updateOne({ _id: assetId }, { $set: { 'ai.tags': tags, 'ai.isProcessed': true } });
-  },
-
-  /**
-   * Marks an asset as processed with nothing to index, so the sweep stops picking it up instead of
-   * downloading the same unreadable file every 30 seconds. The asset itself is untouched.
+   * Marks an asset as processed so the sweep stops picking it up. Only the flag is written: the tags, the
+   * text and the embedding live solely in `ai_index`, which is the store queries actually rank against.
+   * Also used for a file that is permanently unreadable, so the sweep stops re-downloading it.
    */
   markProcessed(assetId) {
     return Asset.updateOne({ _id: assetId }, { $set: { 'ai.isProcessed': true } });

@@ -14,10 +14,10 @@ export default function NotFound() {
           <Logo />
         </Link>
 
-        <p className="mt-8 text-7xl font-extrabold tracking-tight text-brand tabular-nums">
+        <p className="mt-8 text-7xl font-semibold tracking-tight text-brand tabular-nums">
           404
         </p>
-        <h1 className="mt-2 text-2xl font-bold tracking-tight">
+        <h1 className="mt-2 text-2xl font-semibold tracking-tight">
           This page drifted away
         </h1>
         <p className="mt-2 text-sm text-slate-500">

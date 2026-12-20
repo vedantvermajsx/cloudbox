@@ -8,6 +8,7 @@ import { aiIndexRepository } from '../repositories/aiIndex.repository.js';
 import { frameKeyOf } from '../utils/assetFrame.js';
 import { clock } from '../utils/clock.js';
 import { extractDocumentText } from './documents.service.js';
+import { extractArchiveText } from './archives.service.js';
 import { embedImage } from './embedding.service.js';
 import { downloadObjectToFile } from './storage.service.js';
 import { tagsForImage, tagsForText } from './tagging.service.js';
@@ -78,9 +79,12 @@ export async function runAnalysis(assetId) {
   let embedding;
   let text;
   try {
-    if (a.category === 'document') {
-      text = (await extractDocumentText(path, a.mimeType, a.extension)).replace(/\s+/g, ' ').trim().slice(0, config.content.textLimit);
-      console.log(`[tag] ${assetId} text extracted in ${t.mark('embed')}ms`);
+    if (a.category === 'document' || a.category === 'archive') {
+      const raw = a.category === 'archive'
+        ? await extractArchiveText(path)
+        : await extractDocumentText(path, a.mimeType, a.extension);
+      text = raw.replace(/\s+/g, ' ').trim().slice(0, config.content.textLimit);
+      console.log(`[tag] ${assetId} ${a.category} text extracted in ${t.mark('embed')}ms`);
       tags = tagsForText(text);
     } else {
       embedding = await embedImage(path);
@@ -89,6 +93,10 @@ export async function runAnalysis(assetId) {
     }
     console.log(`[tag] ${assetId} tags found in ${t.mark('tags')}ms -> ${JSON.stringify(tags)}`);
   } catch (error) {
+    // The model could not be loaded (weights missing, CDN unreachable): the file is fine, only this run
+    // is broken. Rethrow so the queue retries and the next sweep picks the asset up again — marking it
+    // processed here would leave a healthy file out of the index forever.
+    if (error.retryable) throw error;
     // A corrupt or unreadable object is not going to parse on the next pass either: index it with no
     // tags rather than failing forever.
     console.error(`[tag] ${assetId} analysis failed, marking processed with no tags: ${error.message}`);
@@ -97,7 +105,10 @@ export async function runAnalysis(assetId) {
     await unlink(path).catch((cleanup) => console.warn(`[tag] ${assetId} temp cleanup failed: ${cleanup.message}`));
   }
 
-  await assetRepository.setAnalysis(assetId, tags);
+  // Order matters: write the index row FIRST, then flag the asset processed. If the process dies between
+  // the two, the asset is still unprocessed and the sweep retries it; the reverse order would leave it
+  // flagged with no `ai_index` row, so it would never be searched for and never be retried. The asset only
+  // gets the flag — the tags, text and embedding live solely in `ai_index`.
   await aiIndexRepository.upsert(assetId, {
     ownerId: String(a.ownerId),
     type: a.category,
@@ -105,6 +116,7 @@ export async function runAnalysis(assetId) {
     ...(embedding && { embedding }),
     ...(text !== undefined && { text }),
   });
+  await assetRepository.markProcessed(assetId);
   console.log(`[tag] ${assetId} inserted into index in ${t.mark('persist')}ms`);
 
   console.log(`[tag] ${assetId} done ${t.summary()} total=${t.elapsed()}ms`);

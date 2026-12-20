@@ -8,7 +8,7 @@ export default function Features() {
     >
       <div className="max-w-xl space-y-2">
         <p className="console-label">Features</p>
-        <h2 className="text-2xl font-bold tracking-tight md:text-3xl">
+        <h2 className="text-2xl font-semibold tracking-tight md:text-3xl">
           Everything you need to store and share files
         </h2>
       </div>
