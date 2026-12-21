@@ -447,3 +447,32 @@ body {
   .menu, .handoff-in, .liquid-wave { animation: none !important; }
   .switch-thumb, .pill-glide, .hold-fill, .row-collapse, .liquid-level { transition-duration: 0.01ms !important; }
 }
+
+/* ================= Small screens: room to breathe =================
+   Bigger tap targets, roomier cards and fields, calmer line height.
+   Desktop (768px and up) is untouched. */
+@media (max-width: 767px) {
+  body { line-height: 1.6; -webkit-tap-highlight-color: transparent; }
+
+  .card { padding: 1.25rem; }
+
+  /* 16px stops iOS zooming into focused inputs */
+  .field { padding: 0.75rem 0.875rem; font-size: 1rem; }
+
+  .btn, .btn2, .btn-danger, .btn-solid-danger {
+    min-height: 2.75rem;
+    padding-inline: 1.25rem;
+  }
+
+  .icon-btn { width: 2.5rem; height: 2.5rem; }
+
+  .menu { width: 13rem; }
+  .menu button, .menu a { padding-block: 0.75rem; }
+
+  .pill { padding: 0.5rem 1rem; }
+  .pills { scrollbar-width: none; }
+  .pills::-webkit-scrollbar { display: none; }
+
+  .badge { padding: 0.25rem 0.625rem; }
+  .console-label { letter-spacing: 0.01em; }
+}

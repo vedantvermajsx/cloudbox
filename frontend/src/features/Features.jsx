@@ -4,24 +4,28 @@ export default function Features() {
   return (
     <section
       id="features"
-      className="mx-auto max-w-6xl space-y-8 px-4 py-16 md:px-6 md:py-20"
+      className="mx-auto max-w-6xl px-5 py-20 md:px-6"
     >
-      <div className="max-w-xl space-y-2">
-        <p className="console-label">Features</p>
+      <div className="grid gap-10 md:grid-cols-[1fr_2fr] md:gap-12">
         <h2 className="text-2xl font-semibold tracking-tight md:text-3xl">
           Everything you need to store and share files
         </h2>
-      </div>
-      <div className="grid gap-4 md:grid-cols-3">
-        {FEATURES.map(([FeatureIcon, title, detail]) => (
-          <div key={title} className="card group space-y-3 p-6!">
-            <span className="grid size-10 place-items-center rounded-lg">
-              <FeatureIcon className="size-5" aria-hidden />
-            </span>
-            <h3 className="text-base font-semibold">{title}</h3>
-            <p className="text-sm leading-relaxed text-slate-600">{detail}</p>
-          </div>
-        ))}
+        <dl className="divide-y divide-slate-200 border-y border-slate-200">
+          {FEATURES.map(([FeatureIcon, title, detail]) => (
+            <div key={title} className="flex gap-4 py-6 md:py-5">
+              <FeatureIcon
+                className="mt-0.5 size-5 shrink-0 text-brand"
+                aria-hidden
+              />
+              <div className="space-y-1">
+                <dt className="font-semibold">{title}</dt>
+                <dd className="text-sm leading-relaxed text-slate-600">
+                  {detail}
+                </dd>
+              </div>
+            </div>
+          ))}
+        </dl>
       </div>
     </section>
   );

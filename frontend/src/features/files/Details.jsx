@@ -245,7 +245,7 @@ export function Details() {
     );
   return (
     <Modal onClose={close} label={a.originalName}>
-      <div className="flex items-start gap-4 p-6">
+      <div className="flex items-start gap-4 p-5 sm:p-6">
         <Thumb a={a} big />
         <div className="min-w-0 flex-1 pt-1">
           {title}
@@ -254,7 +254,7 @@ export function Details() {
         {menu}
         <CloseBtn onClick={close} />
       </div>
-      <div className="space-y-5 border-t border-slate-100 p-6">
+      <div className="space-y-6 border-t border-slate-100 p-5 sm:space-y-5 sm:p-6">
         <Info a={a} />
         <Status s={a.status} />
         <div className="grid grid-cols-2 gap-3">

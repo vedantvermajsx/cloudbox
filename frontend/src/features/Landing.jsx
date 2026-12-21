@@ -1,6 +1,7 @@
 import Header from "./Header";
 import Hero from "./Hero";
 import Features from "./Features";
+import Security from "./Security";
 import ContactSection from "./ContactSection";
 import Footer from "./Footer";
 
@@ -17,6 +18,7 @@ export default function Landing() {
       <main id="main">
         <Hero />
         <Features />
+        <Security />
         <ContactSection />
       </main>
       <Footer />

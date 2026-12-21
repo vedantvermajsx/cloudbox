@@ -1,4 +1,4 @@
-import { Component, Suspense, lazy, useEffect } from "react";
+import { Component, Suspense, lazy, useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   Navigate,
   NavLink,
@@ -17,7 +17,7 @@ import {
   LogOut,
   Search,
   Settings as Cog,
-  Sparkles,
+  ScanSearch,
   Moon,
   Share2,
   Sun,
@@ -99,6 +99,8 @@ const Settings = lazy(() =>
 );
 import { size } from "./utils";
 
+// phone tab bar: Settings lives in the account menu, Storage in the header ring
+const TABS = ["/home", "/files", "/processes", "/sharing"];
 const NAV = [
   ["/home", "Home", House],
   ["/files", "Files", Folder],
@@ -107,6 +109,42 @@ const NAV = [
   ["/storage", "Storage", HardDrive],
   ["/settings", "Settings", Cog],
 ];
+
+function GlideNav({ vertical, className, linkClass, glideClass, items = NAV }) {
+  const box = useRef(),
+    { pathname } = useLocation(),
+    [g, setG] = useState(null);
+  useLayoutEffect(() => {
+    const measure = () => {
+      const a = box.current?.querySelector('[aria-current="page"]');
+      setG(a ? { x: a.offsetLeft, y: a.offsetTop, w: a.offsetWidth, h: a.offsetHeight } : null);
+    };
+    measure();
+    addEventListener("resize", measure);
+    return () => removeEventListener("resize", measure);
+  }, [pathname]);
+  return (
+    <div ref={box} className={`relative ${className}`}>
+      {g && (
+        <span
+          aria-hidden
+          className={`pointer-events-none absolute top-0 left-0 transition-[transform,width,height] duration-[240ms] ease-[cubic-bezier(0.2,0,0,1)] motion-reduce:transition-none ${glideClass}`}
+          style={{ transform: `translate(${g.x}px, ${g.y}px)`, width: g.w, height: g.h }}
+        />
+      )}
+      {items.map(([to, label, Icon]) => (
+        <NavLink
+          key={to}
+          to={to}
+          className={({ isActive }) => `relative z-10 ${linkClass(isActive)}`}
+        >
+          <Icon className={vertical ? "size-4" : "size-5"} />
+          {label}
+        </NavLink>
+      ))}
+    </div>
+  );
+}
 
 function Used() {
   const { data: u, reload } = useLoad("/usage");
@@ -136,6 +174,48 @@ function Used() {
     </div>
   );
 }
+function StorageRing() {
+  const { data: u, reload } = useLoad("/usage");
+  useEffect(() => {
+    addEventListener("cloudbox:usage", reload);
+    return () => removeEventListener("cloudbox:usage", reload);
+  }, [reload]);
+  const pct = u ? Math.min(100, (u.storedBytes / u.totalBytes) * 100) : 0,
+    C = 2 * Math.PI * 10;
+  return (
+    <span className="md:hidden">
+      <NavLink
+        to="/storage"
+        className="icon-btn"
+        aria-label={u ? `Storage, ${Math.round(pct)}% used` : "Storage"}
+      >
+        <svg viewBox="0 0 24 24" className="size-6 -rotate-90" aria-hidden>
+          <circle
+            cx="12"
+            cy="12"
+            r="10"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="3"
+            className="text-slate-200"
+          />
+          <circle
+            cx="12"
+            cy="12"
+            r="10"
+            fill="none"
+            stroke="var(--color-brand)"
+            strokeWidth="3"
+            strokeLinecap="round"
+            strokeDasharray={C}
+            strokeDashoffset={C * (1 - pct / 100)}
+            className="transition-[stroke-dashoffset] duration-500 motion-reduce:transition-none"
+          />
+        </svg>
+      </NavLink>
+    </span>
+  );
+}
 function ThemeToggle() {
   const { dark, toggle } = useTheme();
   return (
@@ -151,7 +231,8 @@ function ThemeToggle() {
 function Layout() {
   const { user, logout } = useAuth(),
     nav = useNavigate(),
-    { pathname, search } = useLocation();
+    { pathname, search } = useLocation(),
+    { dark, toggle } = useTheme();
   if (!user) return <Navigate to="/login" replace />;
   const params = new URLSearchParams(search),
     q = params.get("q") || "",
@@ -172,24 +253,18 @@ function Layout() {
         <div className="flex h-8 items-center px-2">
           <Logo />
         </div>
-        <div className="mt-2 flex flex-col gap-1">
-          {NAV.map(([to, label, Icon]) => (
-            <NavLink
-              key={to}
-              to={to}
-              className={({ isActive }) =>
-                `flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors duration-150 ${isActive ? "bg-slate-100 text-ink" : "text-slate-500 hover:bg-slate-50 hover:text-ink"}`
-              }
-            >
-              <Icon className="size-4" />
-              {label}
-            </NavLink>
-          ))}
-        </div>
+        <GlideNav
+          vertical
+          className="mt-2 flex flex-col gap-1"
+          glideClass="rounded-lg bg-slate-100"
+          linkClass={(on) =>
+            `flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors duration-150 ${on ? "text-ink" : "text-slate-500 hover:text-ink"}`
+          }
+        />
         <Used />
       </aside>
-      <div className="min-w-0 flex-1 pb-20 md:pb-0">
-        <header className="sticky top-0 z-20 flex flex-wrap items-center gap-2 border-b border-slate-200 bg-white/95 px-4 py-2.5 md:px-6">
+      <div className="min-w-0 flex-1 pb-24 md:pb-0">
+        <header className="sticky top-0 z-20 flex flex-wrap items-center gap-3 border-b border-slate-200 bg-white/95 px-5 py-3 md:gap-2 md:px-6 md:py-2.5">
           <span className="mr-auto md:hidden">
             <Logo className="text-base!" />
           </span>
@@ -239,17 +314,19 @@ function Layout() {
               onClick={toggleAi}
               className={`absolute top-1/2 right-2 grid size-6 -translate-y-1/2 place-items-center rounded-md transition-colors ${semantic && aiOn ? "bg-blue-50 text-brand" : "text-slate-400 hover:text-ink"}`}
             >
-              <Sparkles className="size-4" />
+              <ScanSearch className="size-4" />
             </button>
           </form>
-          <button
-            className="btn max-md:px-3! md:ml-auto"
-            onClick={() => nav("/upload")}
-          >
-            <UploadIcon className="size-4" />
-            <span className="max-sm:hidden">Upload</span>
-          </button>
-          <ThemeToggle />
+          <span className="hidden md:ml-auto md:block">
+            <button className="btn" onClick={() => nav("/upload")}>
+              <UploadIcon className="size-4" />
+              Upload
+            </button>
+          </span>
+          <StorageRing />
+          <span className="max-sm:hidden">
+            <ThemeToggle />
+          </span>
           <Menu
             label="Notifications"
             trigger={
@@ -267,6 +344,12 @@ function Layout() {
             <p className="truncate px-3 py-2 font-mono text-xs text-slate-500">
               {user.email}
             </p>
+            <div className="sm:hidden">
+              <button onClick={toggle}>
+                {dark ? <Sun className="size-4" /> : <Moon className="size-4" />}
+                {dark ? "Light theme" : "Dark theme"}
+              </button>
+            </div>
             <button onClick={() => nav("/settings")}>
               <Cog className="size-4" />
               Settings
@@ -277,7 +360,7 @@ function Layout() {
             </button>
           </Menu>
         </header>
-        <main className="mx-auto max-w-6xl space-y-6 p-4 pb-12 md:p-6">
+        <main className="mx-auto max-w-6xl space-y-6 px-5 pt-6 pb-10 md:p-6">
           <Suspense fallback={<PageLoader />}>
             <Outlet />
           </Suspense>
@@ -285,20 +368,16 @@ function Layout() {
       </div>
       <nav
         aria-label="Main"
-        className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-6 border-t border-slate-200 bg-white/95 pb-[env(safe-area-inset-bottom)] md:hidden"
+        className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 border-t border-slate-200 bg-white/95 px-2 pt-1 pb-[env(safe-area-inset-bottom)] md:hidden"
       >
-        {NAV.map(([to, label, Icon]) => (
-          <NavLink
-            key={to}
-            to={to}
-            className={({ isActive }) =>
-              `flex flex-col items-center gap-0.5 py-2 text-[11px] font-medium transition-colors ${isActive ? "text-brand" : "text-slate-500 hover:text-brand"}`
-            }
-          >
-            <Icon className="size-5" />
-            {label}
-          </NavLink>
-        ))}
+        <GlideNav
+          items={NAV.filter(([to]) => TABS.includes(to))}
+          className="col-span-4 grid grid-cols-4"
+          glideClass="hidden"
+          linkClass={(on) =>
+            `flex flex-col items-center gap-1 py-2.5 text-[11px] font-medium transition-colors ${on ? "text-brand" : "text-slate-500 hover:text-brand"}`
+          }
+        />
       </nav>
     </div>
   );

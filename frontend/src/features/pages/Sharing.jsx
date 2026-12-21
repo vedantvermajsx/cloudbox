@@ -59,9 +59,9 @@ export function Sharing() {
       {data?.items.map((l) => (
         <div
           key={l._id}
-          className="card card-hover flex flex-wrap items-center gap-3 !py-4"
+          className="card card-hover flex flex-wrap items-center gap-4 !p-5 md:gap-3 md:!px-4 md:!py-4"
         >
-          <span className="grid size-10 place-items-center rounded-lg bg-blue-50 text-brand">
+          <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-blue-50 text-brand">
             <Share2 className="size-5" />
           </span>
           <div className="min-w-0 flex-1">
@@ -71,19 +71,24 @@ export function Sharing() {
             </p>
             <p className="text-xs text-slate-500">{until(l.expiresAt)}</p>
           </div>
-          {l.url && (
-            <button className="btn2 !px-3" onClick={() => copy(l.url)}>
-              <Copy className="size-4" />
-              Copy
+          <div className="flex w-full gap-3 sm:w-auto">
+            {l.url && (
+              <button
+                className="btn2 flex-1 !px-3 sm:flex-none"
+                onClick={() => copy(l.url)}
+              >
+                <Copy className="size-4" />
+                Copy
+              </button>
+            )}
+            <button
+              className="btn-danger flex-1 sm:flex-none"
+              disabled={!!busy}
+              onClick={() => revoke(l._id)}
+            >
+              {busy === l._id && <Spinner />}Revoke
             </button>
-          )}
-          <button
-            className="btn-danger"
-            disabled={!!busy}
-            onClick={() => revoke(l._id)}
-          >
-            {busy === l._id && <Spinner />}Revoke
-          </button>
+          </div>
         </div>
       ))}
     </>

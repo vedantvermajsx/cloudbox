@@ -4,18 +4,17 @@ import { SAMPLE_OBJECTS } from "./data";
 
 export default function Hero() {
   return (
-    <section className="mx-auto grid max-w-6xl items-center gap-8 px-4 py-14 md:grid-cols-[1.1fr_1fr] md:px-6 md:py-20">
+    <section className="mx-auto grid max-w-6xl items-center gap-12 px-5 py-16 md:grid-cols-[1.1fr_1fr] md:gap-8 md:px-6 md:py-20">
       <div className="space-y-6">
-        <span className="badge font-mono">Private Object Storage</span>
         <h1 className="text-4xl leading-[1.1] font-semibold tracking-tight md:text-5xl">
-          Your files, organized in a quiet cloud console.
+          Private cloud storage with expiring share links.
         </h1>
         <p className="max-w-lg text-base leading-relaxed text-slate-600">
           Store, preview, and share images, videos, audio, APK packages, and ZIP
           archives with expiring links, automatic thumbnails, and on-demand
           video resolutions.
         </p>
-        <div className="flex flex-wrap gap-3">
+        <div className="flex flex-col gap-3 sm:flex-row">
           <Link to="/register" className="btn !px-5 !py-2.5">
             Create free account
           </Link>
@@ -37,7 +36,7 @@ export default function Hero() {
             ([fileName, fileType, fileSize, accessLabel, FileIcon]) => (
               <li
                 key={fileName}
-                className="flex items-center gap-3 px-4 py-3 text-sm"
+                className="flex items-center gap-3 px-4 py-3.5 text-sm md:py-3"
               >
                 <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-slate-100 text-slate-600">
                   <FileIcon className="size-4" aria-hidden />

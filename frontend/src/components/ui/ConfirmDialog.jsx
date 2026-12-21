@@ -43,7 +43,7 @@ export function ConfirmDialog({
         aria-modal="true"
         aria-labelledby="confirm-title"
         aria-describedby="confirm-msg"
-        className="w-full max-w-sm rounded-xl border border-slate-200 bg-white p-5 shadow-lg"
+        className="w-full max-w-sm rounded-xl border border-slate-200 bg-white p-6 shadow-lg sm:p-5"
       >
         <div className="flex items-start gap-3">
           <span className="grid size-10 shrink-0 place-items-center rounded-full bg-red-50 text-red-600">
@@ -61,7 +61,7 @@ export function ConfirmDialog({
             </p>
           </div>
         </div>
-        <div className="mt-5 flex justify-end gap-2">
+        <div className="mt-6 sm:mt-5 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end sm:gap-2 max-sm:[&>*]:w-full">
           <button
             ref={cancelRef}
             type="button"

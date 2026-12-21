@@ -13,13 +13,13 @@ export function Shared() {
   const { token } = useParams();
   const { data: a, error } = useLoad(`/shared/${token}`);
   return (
-    <main className="hero-glow min-h-screen px-4 py-8">
-      <div className="mx-auto max-w-2xl space-y-5">
+    <main className="hero-glow min-h-screen px-5 py-10 md:px-4 md:py-8">
+      <div className="mx-auto max-w-2xl space-y-6 md:space-y-5">
         <Link to="/">
           <Logo />
         </Link>
         {a ? (
-          <div className="card space-y-5">
+          <div className="card space-y-6 !p-5 md:space-y-5 md:!p-4">
             <div className="flex items-center gap-3">
               <Thumb a={a} />
               <h1 className="min-w-0 flex-1 truncate font-semibold">

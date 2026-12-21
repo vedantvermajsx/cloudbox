@@ -8,7 +8,7 @@ export default function Header() {
   const closeMenu = () => setIsMenuOpen(false);
   return (
     <header className="sticky top-0 z-20 border-b border-slate-200 bg-white/95">
-      <div className="mx-auto flex max-w-6xl items-center gap-4 px-4 py-3 md:px-6">
+      <div className="mx-auto flex max-w-6xl items-center gap-4 px-5 py-3.5 md:px-6 md:py-3">
         <Link to="/" aria-label="CloudBox Home">
           <Logo />
         </Link>
@@ -51,32 +51,32 @@ export default function Header() {
       {isMenuOpen && (
         <nav
           aria-label="Mobile"
-          className="space-y-2 border-t border-slate-200 bg-white px-4 py-4 md:hidden"
+          className="space-y-3 border-t border-slate-200 bg-white px-5 py-5 md:hidden"
         >
           <div className="flex flex-col gap-1 text-sm font-medium text-slate-600">
             <a
               href="#features"
-              className="rounded-lg px-3 py-2 hover:bg-slate-50 hover:text-ink"
+              className="rounded-lg px-3 py-3 hover:bg-slate-50 hover:text-ink"
               onClick={closeMenu}
             >
               Features
             </a>
             <a
               href="#security"
-              className="rounded-lg px-3 py-2 hover:bg-slate-50 hover:text-ink"
+              className="rounded-lg px-3 py-3 hover:bg-slate-50 hover:text-ink"
               onClick={closeMenu}
             >
               Security
             </a>
             <Link
               to="/support"
-              className="rounded-lg px-3 py-2 hover:bg-slate-50 hover:text-ink"
+              className="rounded-lg px-3 py-3 hover:bg-slate-50 hover:text-ink"
               onClick={closeMenu}
             >
               Support
             </Link>
           </div>
-          <div className="grid grid-cols-2 gap-2 pt-2">
+          <div className="grid grid-cols-2 gap-3 pt-3">
             <Link className="btn2" to="/login">
               Sign in
             </Link>

@@ -91,7 +91,6 @@ export function AudioPlayer({ a }) {
           </p>
           <p className="mt-0.5 flex items-center gap-2 text-xs text-slate-400">
             <span>{size(a.size)}</span>
-            <span>·</span>
             <span>
               {!ready
                 ? "Loading audio…"

@@ -131,7 +131,7 @@ function LiquidProgress({ pct, status, label }) {
 }
 
 const COLS =
-  "grid grid-cols-[1.25rem_1fr_2rem] items-center gap-3 md:grid-cols-[1.25rem_minmax(0,1fr)_10.5rem_7rem_2rem]";
+  "grid grid-cols-[1.25rem_1fr_2.5rem] items-center gap-4 md:gap-3 md:grid-cols-[1.25rem_minmax(0,1fr)_10.5rem_7rem_2rem]";
 
 function mergeJobs(prev, activeItems, settledItems) {
   const byId = new Map(prev.map((j) => [j._id, j]));
@@ -386,8 +386,8 @@ export function Processes() {
               const isRemoving = removing.has(j._id);
               const title =
                 j.outputName ||
-                `${c.label}${sizeLabel(j) ? ` · ${sizeLabel(j)}` : ""}`;
-              const sub = [c.label, sizeLabel(j)].filter(Boolean).join(" · ");
+                `${c.label}${sizeLabel(j) ? `, ${sizeLabel(j)}` : ""}`;
+              const sub = [c.label, sizeLabel(j)].filter(Boolean).join(", ");
 
               return (
                 <li
@@ -396,7 +396,7 @@ export function Processes() {
                 >
                   <div>
                     <div
-                      className={`${COLS} px-4 py-3 text-sm transition-colors hover:bg-slate-50/70 ${selected ? "bg-blue-50/60" : ""}`}
+                      className={`${COLS} px-4 py-4 text-sm transition-colors hover:bg-slate-50/70 md:py-3 ${selected ? "bg-blue-50/60" : ""}`}
                     >
                       <input
                         type="checkbox"
@@ -432,8 +432,8 @@ export function Processes() {
                             <span className="md:hidden">
                               <span className={meta.text}>{meta.label}</span>
                               {j.status !== "failed" &&
-                                ` · ${j.status === "done" ? "100%" : `${pct}%`}`}
-                              {j.createdAt && ` · ${ago(j.createdAt)}`}
+                                `, ${j.status === "done" ? "100%" : `${pct}%`}`}
+                              {j.createdAt && `, ${ago(j.createdAt)}`}
                             </span>
                             <span className="max-md:hidden font-mono text-[11px] text-slate-400">
                               {sub}

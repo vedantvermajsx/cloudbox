@@ -92,11 +92,11 @@ export default function Auth({ mode }) {
       );
   };
   return (
-    <main className="hero-glow grid min-h-screen place-items-center px-4 py-10">
+    <main className="hero-glow grid min-h-screen place-items-center px-5 py-12 md:px-4 md:py-10">
       <form
         id="auth-form"
         onSubmit={submit}
-        className="card w-full max-w-sm space-y-4 !p-7"
+        className="card w-full max-w-sm space-y-5 !p-6 sm:space-y-4 sm:!p-7"
       >
         <p className="text-center">
           {Icon ? (

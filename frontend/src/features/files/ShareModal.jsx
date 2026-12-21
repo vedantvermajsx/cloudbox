@@ -21,14 +21,18 @@ export function ShareModal({ a, onBack }) {
   const links = useLoad("/links"),
     [hours, setHours] = useState(24),
     [vis, setVis] = useState(a.visibility),
+    [pubUrl, setPubUrl] = useState(a.publicUrl),
     [msg, setMsg] = useState({});
   const [busy, run] = useBusy();
   const call = (key, path, method, body) =>
     run(key, async () => {
       setMsg({});
       try {
-        await api(path, { method, body });
-        if (body?.visibility) setVis(body.visibility);
+        const res = await api(path, { method, body });
+        if (body?.visibility) {
+          setVis(body.visibility);
+          setPubUrl(res?.publicUrl);
+        }
         await links.reload();
       } catch (e) {
         setMsg({ error: e.message });
@@ -37,12 +41,14 @@ export function ShareModal({ a, onBack }) {
   const mine = links.data?.items.filter((l) => l.assetId === a._id) || [];
   return (
     <Modal onClose={onBack} label="Share link">
-      <div className="space-y-5 p-6">
+      <div className="space-y-6 p-5 sm:space-y-5 sm:p-6">
         <div className="flex items-start">
           <div>
             <h1 className="text-lg font-semibold">Share Link</h1>
             <p className="text-sm text-slate-500">
-              Create a temporary link to share this file.
+              {vis === "public"
+                ? "Anyone with the public link can open this file."
+                : "Create a temporary link to share this file."}
             </p>
           </div>
           <span className="ml-auto">
@@ -82,29 +88,33 @@ export function ShareModal({ a, onBack }) {
             ))}
           </div>
         </div>
-        <label className="block text-sm font-semibold">
-          Expiration
-          <select
-            className="field mt-2 font-normal"
-            value={hours}
-            onChange={(e) => setHours(+e.target.value)}
+        {vis === "private" && (
+          <>
+          <label className="block text-sm font-semibold">
+            Expiration
+            <select
+              className="field mt-2 font-normal"
+              value={hours}
+              onChange={(e) => setHours(+e.target.value)}
+            >
+              <option value={1}>1 hour</option>
+              <option value={24}>1 day</option>
+              <option value={168}>7 days</option>
+            </select>
+          </label>
+          <button
+            className="btn w-full"
+            disabled={!!busy}
+            onClick={() =>
+              call("create", `/assets/${a._id}/links`, "POST", {
+                expiresIn: hours * 3600,
+              })
+            }
           >
-            <option value={1}>1 hour</option>
-            <option value={24}>1 day</option>
-            <option value={168}>7 days</option>
-          </select>
-        </label>
-        <button
-          className="btn w-full"
-          disabled={!!busy}
-          onClick={() =>
-            call("create", `/assets/${a._id}/links`, "POST", {
-              expiresIn: hours * 3600,
-            })
-          }
-        >
-          {busy === "create" && <Spinner />}Create link
-        </button>
+            {busy === "create" && <Spinner />}Create link
+          </button>
+          </>
+        )}
         <div>
           <p className="mb-2 text-sm font-semibold">Active links</p>
           <Note error={msg.error} />
@@ -114,15 +124,15 @@ export function ShareModal({ a, onBack }) {
                 <div className="min-w-0 flex-1">
                   <a
                     className="block truncate text-brand"
-                    href={a.publicUrl}
+                    href={pubUrl}
                     target="_blank"
                     rel="noreferrer"
                   >
-                    {a.publicUrl}
+                    {pubUrl}
                   </a>
-                  <span className="text-slate-500">Public · never expires</span>
+                  <span className="text-slate-500">Public, never expires</span>
                 </div>
-                <CopyBtn text={a.publicUrl} />
+                {pubUrl && <CopyBtn text={pubUrl} />}
               </li>
             )}
             {mine.map((l) => (

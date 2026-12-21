@@ -12,7 +12,7 @@ import {
     Lock,
     Palette,
     SlidersHorizontal,
-    Sparkles,
+    ScanSearch,
     User,
 } from "lucide-react";
 import { api } from "../../services";
@@ -31,7 +31,7 @@ const TABS = [
     ["Notifications", Bell],
     ["Storage", HardDrive],
     ["Quality", SlidersHorizontal],
-    ["AI & Privacy", Sparkles],
+    ["AI & Privacy", ScanSearch],
     ["Appearance", Palette],
 ];
 
@@ -122,7 +122,7 @@ export function Settings() {
                                 <button
                                     type="button"
                                     onClick={() => setTab(t)}
-                                    className="flex w-full items-center gap-3 px-4 py-4 text-left text-sm font-medium transition-colors hover:bg-slate-50 active:bg-slate-100"
+                                    className="flex w-full items-center gap-3 px-5 py-4 text-left text-sm font-medium transition-colors hover:bg-slate-50 active:bg-slate-100"
                                 >
                                     <span className="grid size-9 place-items-center rounded-full bg-slate-100 text-slate-600">
                                         <I className="size-[18px]" />
@@ -154,7 +154,7 @@ export function Settings() {
                     ))}
                 </div>
                 <div
-                    className={`space-y-5 p-5 md:block md:p-7 md:pl-1 ${picked ? "" : "max-md:hidden"}`}
+                    className={`space-y-6 p-5 md:block md:space-y-5 md:p-7 md:pl-1 ${picked ? "" : "max-md:hidden"}`}
                 >
                     <div className="flex items-center gap-2">
                         <button

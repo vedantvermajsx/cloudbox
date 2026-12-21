@@ -67,7 +67,7 @@ export function UploadList() {
     <div className="space-y-4">
       {packingList.length > 0 && (
         <section
-          className="card space-y-1 !py-3"
+          className="card space-y-1 !py-4 md:!py-3"
           aria-label="Folders"
           aria-live="polite"
         >
@@ -75,7 +75,7 @@ export function UploadList() {
             {packingList.map((p) => (
               <li
                 key={p.key}
-                className="flex items-center gap-3 py-2.5 text-sm"
+                className="flex items-center gap-3 py-3.5 text-sm md:py-2.5"
               >
                 {p.error ? (
                   <XCircle className="size-5 shrink-0 text-red-500" />
@@ -108,7 +108,7 @@ export function UploadList() {
         </section>
       )}
       {stagedList.length > 0 && (
-        <section className="card space-y-3 !py-4" aria-label="Selected files">
+        <section className="card space-y-4 !py-5 md:space-y-3 md:!py-4" aria-label="Selected files">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 className="font-semibold">
@@ -144,7 +144,7 @@ export function UploadList() {
               return (
                 <li
                   key={f.key}
-                  className="flex flex-wrap items-center gap-3 py-2.5 text-sm"
+                  className="flex flex-wrap items-center gap-3 py-3.5 text-sm md:py-2.5"
                 >
                   <input
                     type="checkbox"
@@ -171,9 +171,9 @@ export function UploadList() {
                     <p className="text-xs text-slate-500">
                       {size(f.size)}
                       {f.folder &&
-                        ` · folder, ${f.count} file${f.count > 1 ? "s" : ""} compressed to ZIP`}
+                        `, folder, ${f.count} file${f.count > 1 ? "s" : ""} compressed to ZIP`}
                       {extraHold > 0 &&
-                        ` · +~${size(extraHold)} held during processing`}
+                        `, +~${size(extraHold)} held during processing`}
                     </p>
                   </div>
                   {f.category === "video" && (
@@ -233,7 +233,7 @@ export function UploadList() {
         </section>
       )}
       {list.length > 0 && (
-        <section className="card space-y-1 !py-3" aria-label="Uploads">
+        <section className="card space-y-1 !py-4 md:!py-3" aria-label="Uploads">
           <div className="flex items-center justify-between">
             <h2 className="font-semibold">Uploads</h2>
             {list.some((i) => !isActive(i)) && (
@@ -246,7 +246,7 @@ export function UploadList() {
             {list.map((i) => (
               <li
                 key={i.key}
-                className="flex items-center gap-3 py-2.5 text-sm"
+                className="flex items-center gap-3 py-3.5 text-sm md:py-2.5"
               >
                 {i.status === "done" ? (
                   <CheckCircle2 className="size-5 shrink-0 text-emerald-500" />

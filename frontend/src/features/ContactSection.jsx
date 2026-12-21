@@ -26,17 +26,16 @@ export default function ContactSection() {
   };
   return (
     <section id="contact" className="bg-mist">
-      <div className="mx-auto grid max-w-6xl gap-8 px-4 py-16 md:grid-cols-[1fr_1.1fr] md:px-6">
+      <div className="mx-auto grid max-w-6xl gap-10 px-5 py-20 md:grid-cols-[1fr_1.1fr] md:gap-8 md:px-6 md:py-16">
         <div className="space-y-3">
-          <p className="console-label">Contact</p>
           <h2 className="text-2xl font-semibold tracking-tight">Contact me</h2>
           <p className="max-w-md text-sm leading-relaxed text-slate-600">
             Have a question, feedback, or need help with your CloudBox storage?
             Send a message directly using this form (up to 3 messages per day).
           </p>
         </div>
-        <form className="card space-y-4 !p-6" onSubmit={handleSubmit}>
-          <div className="grid gap-4 sm:grid-cols-2">
+        <form className="card space-y-5 !p-5 sm:space-y-4 sm:!p-6" onSubmit={handleSubmit}>
+          <div className="grid gap-5 sm:grid-cols-2 sm:gap-4">
             <Field
               label="Name"
               name="name"

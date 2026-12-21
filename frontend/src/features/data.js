@@ -15,6 +15,6 @@ export const SECURITY_ITEMS = [
 
 export const SAMPLE_OBJECTS = [
   ['design-system.png', 'Image', '1.4 MB', 'Private', ImageIcon],
-  ['product-demo.mp4', 'Video · 720p', '18.2 MB', 'Link (24h)', Film],
+  ['product-demo.mp4', 'Video, 720p', '18.2 MB', 'Link (24h)', Film],
   ['release-v1.zip', 'Archive', '6.8 MB', 'Private', Folder],
 ];

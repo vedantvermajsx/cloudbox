@@ -39,7 +39,7 @@ const TABS = [
 ];
 
 const COLS =
-  "grid grid-cols-[1.25rem_1fr_2rem] items-center gap-3 md:grid-cols-[1.25rem_minmax(0,1fr)_6.5rem_5.5rem_9rem_2rem]";
+  "grid grid-cols-[1.25rem_1fr_2.5rem] items-center gap-4 md:gap-3 md:grid-cols-[1.25rem_minmax(0,1fr)_6.5rem_5.5rem_9rem_2rem]";
 const COLLAPSE_MS = 240;
 
 export function Explorer() {
@@ -53,7 +53,8 @@ export function Explorer() {
   const [category, setCategory] = useState(params.get("category") || ""),
     [sort, setSort] = useState("date"),
     [page, setPage] = useState(1),
-    [picked, setPicked] = useState([]);
+    [picked, setPicked] = useState([]),
+    [gone, setGone] = useState(() => new Set()); // deleted ids: hidden even if a stale refetch returns them
   const { data, error, reload } = useLoad(
     `/assets?${new URLSearchParams({ search, category, sort, page, ...(semantic && { semantic: "1" }) })}`,
   );
@@ -63,7 +64,7 @@ export function Explorer() {
   }, [reload]);
   // a new filter or search always starts from the first page
   useEffect(() => setPage(1), [search, category, sort, semantic]);
-  const items = data?.items || [],
+  const items = (data?.items || []).filter((a) => !gone.has(a._id)),
     all = items.length > 0 && picked.length === items.length,
     pages = data?.pages || 1;
   // e.g. after deleting the last item of the last page
@@ -105,6 +106,7 @@ export function Explorer() {
           }, COLLAPSE_MS);
           removeTimers.current.push(t);
         });
+        setGone((prev) => new Set([...prev, ...ids]));
         setRemoving((prev) => {
           const next = new Set(prev);
           ids.forEach((id) => next.delete(id));
@@ -112,8 +114,7 @@ export function Explorer() {
         });
       }
       setPicked([]);
-      await reload();
-      refreshUsage();
+      refreshUsage(); // triggers the single list reload via "cloudbox:usage"
     });
   };
   const download = (a) =>
@@ -127,7 +128,7 @@ export function Explorer() {
     });
   return (
     <>
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-4 md:gap-3">
         <PillTabs
           label="File type"
           tabs={TABS}
@@ -155,7 +156,7 @@ export function Explorer() {
           {semantic && data?.aiSearchAvailable !== false
             ? "Searching by meaning for"
             : "Results for"}{" "}
-          “{search}” ·{" "}
+          “{search}”{" "}
           <Link className="link" to="/files">
             Clear
           </Link>
@@ -224,7 +225,7 @@ export function Explorer() {
               >
                 <div>
                   <div
-                    className={`${COLS} px-4 py-3 text-sm transition-colors hover:bg-slate-50/70 ${picked.includes(a._id) ? "bg-blue-50/60" : ""}`}
+                    className={`${COLS} px-4 py-4 text-sm transition-colors hover:bg-slate-50/70 md:py-3 ${picked.includes(a._id) ? "bg-blue-50/60" : ""}`}
                   >
                 <input
                   type="checkbox"
@@ -252,7 +253,7 @@ export function Explorer() {
                       {a.originalName}
                     </span>
                     <span className="text-xs text-slate-500 md:hidden">
-                      {c.label} · {size(a.size)} · {ago(a.createdAt)}
+                      {c.label}, {size(a.size)}, {ago(a.createdAt)}
                     </span>
                   </span>
                 </Link>

@@ -88,14 +88,14 @@ export function Convert({ assetId, category, existing = [] }) {
           </span>
           <span className="capitalize">
             {j.status}
-            {j.progress ? ` · ${j.progress}%` : ""}
+            {j.progress ? `, ${j.progress}%` : ""}
           </span>
           {j.status === "failed" && (
             <span className="text-red-600">{j.error}</span>
           )}
           {j.status === "done" && (
             <Link className="link font-medium" to={`/files/${j.assetId}`}>
-              Open →
+              Open
             </Link>
           )}
         </div>

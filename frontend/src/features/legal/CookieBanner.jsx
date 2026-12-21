@@ -34,11 +34,11 @@ export function CookieBanner() {
     <aside
       role="dialog"
       aria-label="Cookie consent"
-      className="fixed right-4 bottom-4 left-4 z-40 mx-auto max-w-xl rounded-lg border border-slate-200 bg-white p-4 shadow-lg md:left-auto"
+      className="fixed right-4 bottom-[max(1rem,env(safe-area-inset-bottom))] left-4 z-40 mx-auto max-w-xl rounded-lg border border-slate-200 bg-white p-5 shadow-lg md:left-auto md:p-4"
     >
       <div className="flex items-start gap-3">
         <Cookie className="mt-0.5 size-5 shrink-0 text-brand" aria-hidden />
-        <div className="min-w-0 flex-1 space-y-3">
+        <div className="min-w-0 flex-1 space-y-4 md:space-y-3">
           <p className="text-xs leading-relaxed text-slate-600">
             CloudBox uses an essential{" "}
             <span className="font-mono">httpOnly</span> cookie for login
